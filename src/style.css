@@ -145,3 +145,17 @@
 .rotary-track{overflow:visible}
 .rotary-knob:not(.held) .rotary-track path{filter:none}
 .rotary-knob:not(.held) .rotary-track circle:first-child{opacity:.42}
+
+
+/* Clean single-brand loading and login screens */
+.safario-splash{background:#090e16;justify-content:center;gap:0}
+.safario-splash:before,.safario-splash:after{display:none!important;animation:none!important}
+.splash-full-logo{width:min(88vw,430px);max-height:88vh;aspect-ratio:1/1;filter:drop-shadow(0 16px 36px #0009);animation:splash-rise .55s ease-out both}
+.splash-full-logo img{width:100%;height:100%;object-fit:contain}
+.auth-header{display:flex;align-items:flex-start;justify-content:center;position:relative;margin:-2px 0 15px;min-height:180px}
+.auth-full-logo{width:min(100%,245px);height:auto;object-fit:contain;display:block}
+.auth-header select{position:absolute;right:0;top:0}
+.pin-lock-logo{width:min(100%,285px);max-height:34vh;aspect-ratio:1/1;margin:0 auto 2px;border:0;border-radius:0;overflow:hidden;background:transparent;box-shadow:none}
+.pin-lock-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.pin-lock-card{gap:10px}
+@media(max-height:740px){.pin-lock-logo{width:min(100%,220px);max-height:27vh}.auth-header{min-height:145px}.auth-full-logo{width:min(100%,210px)}}
