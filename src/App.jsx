@@ -48,12 +48,12 @@ function loadData(userId = 'local-only') {
     const stored = localStorage.getItem(dataStorageKey(userId)) ?? (userId !== 'local-only' ? localStorage.getItem('safario-data') : null);
     const saved = JSON.parse(stored || '{}');
     const data = { ...initial, ...saved };
-    if (!Array.isArray(saved.transactions) || saved.transactions.length === 0) data.transactions = initial.transactions;
+    if (!Array.isArray(saved.transactions)) data.transactions = initial.transactions;
     data.transactions = data.transactions.map(x => x.title === 'Mzda – hasiči' ? {...x, title:'Příjem ze zaměstnání', category:'Práce'} : x);
     for (const sample of initial.transactions.filter(x => x.type === 'expense')) {
       if (!data.transactions.some(x => x.id === sample.id || x.title === sample.title)) data.transactions.push(sample);
     }
-    if (!Array.isArray(saved.loans) || saved.loans.length === 0) data.loans = initial.loans;
+    if (!Array.isArray(saved.loans)) data.loans = initial.loans;
     // Remove only the original demo records shipped with early SAFARIO versions.
     data.transactions = (data.transactions || []).filter(x => !(
       (x.id === 1 && x.title === 'Nájem – byt 1') ||
