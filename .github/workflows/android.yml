@@ -40,9 +40,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick librsvg2-bin
           mkdir -p android/app/src/main/res/drawable-nodpi
-          rsvg-convert -w 288 -h 288 public/safario-icon.svg -o /tmp/safario-icon.png
-          convert /tmp/safario-icon.png -gravity center -background none -extent 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
-          convert /tmp/safario-icon.png -resize 288x288 -gravity center -background none -extent 432x432 -fill white -colorize 100 android/app/src/main/res/drawable-nodpi/ic_launcher_monochrome.png
+          rsvg-convert -w 288 -h 288 public/safario-android-icon.svg -o /tmp/safario-icon.png
+          convert /tmp/safario-icon.png -resize 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          convert /tmp/safario-icon.png -resize 432x432 -fill white -colorize 100 android/app/src/main/res/drawable-nodpi/ic_launcher_monochrome.png
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             mkdir -p "android/app/src/main/res/mipmap-$1"
