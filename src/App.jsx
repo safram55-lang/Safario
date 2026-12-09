@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './lib/supabase.js';
-import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark } from 'lucide-react';
+import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint } from 'lucide-react';
 
 const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
 const initial = {
@@ -124,10 +125,61 @@ function Dashboard({ user, onSignOut }) {
   const [pinError, setPinError] = useState('');
   const [locked, setLocked] = useState(false);
   const [unlockValue, setUnlockValue] = useState('');
-  const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs'); 
+  const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs');
+  const [biometryAvailable, setBiometryAvailable] = useState(false);
+  const [biometryEnabled, setBiometryEnabled] = useState(() => localStorage.getItem('safario-biometry') === 'true'); 
   const [apkUrl, setApkUrl] = useState('');
   const [releaseVersion, setReleaseVersion] = useState('');
   const importRef = useRef(null);
+  useEffect(() => {
+    let active = true;
+    BiometricAuth.checkBiometry().then(result => {
+      if (active) setBiometryAvailable(Boolean(result?.isAvailable));
+    }).catch(() => { if (active) setBiometryAvailable(false); });
+    return () => { active = false; };
+  }, []);
+  const enableBiometry = async () => {
+    setPinError('');
+    try {
+      const result = await BiometricAuth.checkBiometry();
+      if (!result?.isAvailable) { setPinError('Telefon nemá dostupné biometrické ověření pro aplikace.'); return; }
+      await BiometricAuth.authenticate({
+        reason: 'Potvrď aktivaci biometrického odemykání SAFARIO',
+        cancelTitle: 'Zrušit',
+        allowDeviceCredential: true,
+        androidTitle: 'SAFARIO',
+        androidSubtitle: 'Zapnout biometrické odemykání',
+        androidConfirmationRequired: false
+      });
+      localStorage.setItem('safario-biometry', 'true');
+      setBiometryEnabled(true);
+      setPinError('Biometrické odemykání je zapnuté.');
+    } catch (error) {
+      setPinError(error?.message || 'Biometrické ověření se nepodařilo zapnout.');
+    }
+  };
+  const disableBiometry = () => {
+    localStorage.setItem('safario-biometry', 'false');
+    setBiometryEnabled(false);
+    setPinError('Biometrické odemykání je vypnuté.');
+  };
+  const unlockWithBiometry = async () => {
+    try {
+      await BiometricAuth.authenticate({
+        reason: 'Odemkni SAFARIO',
+        cancelTitle: 'Použít PIN',
+        allowDeviceCredential: true,
+        androidTitle: 'SAFARIO',
+        androidSubtitle: 'Ověř svou totožnost',
+        androidConfirmationRequired: false
+      });
+      setLocked(false);
+      setUnlockValue('');
+      setPinError('');
+    } catch (error) {
+      if (error?.code !== 'userCancel') setPinError('Biometrické ověření se nepodařilo. Použij PIN.');
+    }
+  };
   const hashPin = async (value) => {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
     return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, '0')).join('');
@@ -201,7 +253,7 @@ function Dashboard({ user, onSignOut }) {
 
   if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'><BrandSymbol size={32}/></div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj čtyřmístný PIN.</p>
     <input autoFocus inputMode='numeric' maxLength='4' type='password' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,4))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>
-    <button className='primary' onClick={unlockWithPin}>Odemknout</button>{pinError&&<small>{pinError}</small>}</div></div>;
+    <button className='primary' onClick={unlockWithPin}>Odemknout PINem</button>{biometryEnabled && biometryAvailable && <button className='secondary' onClick={unlockWithBiometry}><Fingerprint size={17}/> Odemknout biometricky</button>}{pinError&&<small>{pinError}</small>}</div></div>;
   return <div className="app-shell">
     <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
       <div className="brand"><div className="brand-mark"><BrandSymbol size={27}/></div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
@@ -228,7 +280,7 @@ function Dashboard({ user, onSignOut }) {
       {(page === 'Nemovitosti' || page === 'Properties') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">TVŮJ REALITNÍ MAJETEK</span><h3>Nemovitosti</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> Přidat nemovitost</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card" key={x.id}><Building2/><h3>{x.name}</h3><small>Odhadovaná hodnota</small><b>{money(x.value)}</b><div className="mini-line"><span>Nájem / měsíc</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>Dluh</span><strong>{money(x.debt)}</strong></div><button className="delete-link" onClick={() => remove('properties', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div></section>}
       {(page === 'Úvěry' || page === 'Loans') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">HYPOTÉKY A PŮJČKY</span><h3>Úvěry</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> Přidat úvěr</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card" key={x.id}><CreditCard/><h3>{x.name}</h3><small>Zbývající dluh</small><b>{money(x.balance)}</b><div className="mini-line"><span>Měsíční splátka</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={() => remove('loans', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadaný žádný úvěr."/>}</section>}
       {(page === 'Investice' || page === 'Investments') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">PORTFOLIO A REZERVY</span><h3>Investice a úspory</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> Přidat investici</button></div>{data.investments.length ? <div className="cards-grid">{data.investments.map(x => <div className="data-card" key={x.id}><TrendingUp/><h3>{x.name}</h3><small>Aktuální hodnota</small><b>{money(x.value)}</b><button className="delete-link" onClick={() => remove('investments', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadané žádné investice."/>}</section>}
-      {(page === 'Nastavení' || page === 'Settings') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>{language==='en'?'App language':'Jazyk aplikace'}</b><p>{language==='en'?'Choose the SAFARIO interface language.':'Vyber jazyk rozhraní SAFARIO.'}</p></div><select value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value="cs">Čeština</option><option value="en">English</option></select></div><div className="settings-card"><div><b>{language==='en'?'Full data backup':'Záloha všech dat'}</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>{language==='en'?'Restore backup':'Obnovit ze zálohy'}</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>{language==='en'?'App security – PIN':'Zabezpečení aplikace – PIN'}</b><p>Nastav čtyřmístný PIN. Při odhlášení v místním režimu se aplikace uzamkne a data zůstanou v zařízení.</p></div><div className="pin-settings"><input inputMode="numeric" maxLength="4" type="password" placeholder="Nový 4místný PIN" value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,4))}/><input inputMode="numeric" maxLength="4" type="password" placeholder="Potvrdit PIN" value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,4))}/><button className="primary" onClick={savePin}>Uložit PIN</button>{pinError&&<small>{pinError}</small>}</div></div><div className="settings-card"><div><b>{language==='en'?'App updates':'Aktualizace aplikace'}</b><p>Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>Zkontrolovat aktualizace</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>Stáhnout aktualizaci</button>}<button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
+      {(page === 'Nastavení' || page === 'Settings') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>{language==='en'?'App language':'Jazyk aplikace'}</b><p>{language==='en'?'Choose the SAFARIO interface language.':'Vyber jazyk rozhraní SAFARIO.'}</p></div><select value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value="cs">Čeština</option><option value="en">English</option></select></div><div className="settings-card"><div><b>{language==='en'?'Full data backup':'Záloha všech dat'}</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>{language==='en'?'Restore backup':'Obnovit ze zálohy'}</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>{language==='en'?'App security – PIN':'Zabezpečení aplikace – PIN'}</b><p>Nastav čtyřmístný PIN. Při odhlášení v místním režimu se aplikace uzamkne a data zůstanou v zařízení.</p></div><div className="pin-settings"><input inputMode="numeric" maxLength="4" type="password" placeholder="Nový 4místný PIN" value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,4))}/><input inputMode="numeric" maxLength="4" type="password" placeholder="Potvrdit PIN" value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,4))}/><button className="primary" onClick={savePin}>Uložit PIN</button><div className="biometry-row"><div><b>Biometrické odemykání</b><small>{biometryAvailable ? "Otisk prstu / obličej je dostupný." : "Na tomto zařízení není biometrika pro aplikace dostupná."}</small></div>{biometryEnabled ? <button className="secondary" onClick={disableBiometry}>Vypnout</button> : <button className="secondary" disabled={!biometryAvailable} onClick={enableBiometry}>Zapnout</button>}</div>{pinError&&<small>{pinError}</small>}</div></div><div className="settings-card"><div><b>{language==='en'?'App updates':'Aktualizace aplikace'}</b><p>Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>Zkontrolovat aktualizace</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>Stáhnout aktualizaci</button>}<button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
       <footer>SAFARIO <span>•</span> Verze 0.2.0 <span>•</span> Tvoje finance. Tvoje kontrola.</footer>
     </main>
     <nav className="mobile-nav" aria-label="Hlavní navigace">{nav.map(([label, Icon]) => <button key={label} className={page === label ? 'selected' : ''} onClick={() => setPage(label)}><Icon size={19}/><span>{label === 'Nemovitosti' ? 'Majetek' : label}</span></button>)}</nav>
