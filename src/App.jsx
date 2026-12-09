@@ -430,7 +430,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [introDone, setIntroDone] = useState(false);
-  useEffect(() => { const timer = window.setTimeout(() => setIntroDone(true), 1100); return () => window.clearTimeout(timer); }, []);
+  const [startupStep, setStartupStep] = useState(0);
+  useEffect(() => {
+    const introTimer = window.setTimeout(() => setIntroDone(true), 1800);
+    const stageTimer = window.setInterval(() => setStartupStep((step) => Math.min(step + 1, 3)), 520);
+    return () => { window.clearTimeout(introTimer); window.clearInterval(stageTimer); };
+  }, []);
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return; }
     let mounted = true;
@@ -477,7 +482,35 @@ export default function App() {
     } catch (error) { setAuthError(error?.message || 'E-mail pro obnovu hesla se nepodařilo odeslat.'); }
     finally { setBusy(false); }
   };
-  if (!introDone || (supabase && authLoading)) return <div className='safario-splash'><div className='splash-full-logo'><img src={import.meta.env.BASE_URL + 'safario-logo.webp'} alt='SAFARIO' /></div></div>;
+  if (!introDone || (supabase && authLoading)) return (
+    <div className='safario-splash'>
+      <div className='startup-scene'>
+        <div className='splash-full-logo'>
+          <img src={import.meta.env.BASE_URL + 'safario-logo.webp'} alt='SAFARIO' />
+        </div>
+        <div className='startup-copy'>
+          <div className='startup-status' key={startupStep}>
+            <span className='startup-status-dot' />
+            {[
+              tr('Spouštím SAFARIO', 'Starting SAFARIO'),
+              tr('Kontroluji zabezpečené přihlášení', 'Checking secure sign-in'),
+              tr('Připravuji pracovní prostředí', 'Preparing your workspace'),
+              tr('Dokončuji spuštění', 'Finishing startup')
+            ][startupStep]}
+          </div>
+          <div className='startup-progress' aria-label={tr('Načítání aplikace', 'Loading application')}>
+            <span />
+          </div>
+          <div className='startup-stages'>
+            <span className={startupStep >= 1 ? 'complete' : 'active'}><i />{tr('Start', 'Start')}</span>
+            <span className={startupStep >= 2 ? 'complete' : startupStep === 1 ? 'active' : ''}><i />{tr('Zabezpečení', 'Security')}</span>
+            <span className={startupStep >= 3 ? 'complete' : startupStep === 2 ? 'active' : ''}><i />{tr('Prostředí', 'Workspace')}</span>
+          </div>
+          <div className='startup-bottom-note'>{tr('Připravuji vše potřebné', 'Getting everything ready')}</div>
+        </div>
+      </div>
+    </div>
+  );
   if (!supabase) return <Dashboard user={{ id: 'local-only' }} onSignOut={() => {}} />;
   if (session?.user) return <Dashboard user={session.user} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) throw error; }} />;
   return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div className="auth-header"><img className="auth-full-logo" src={import.meta.env.BASE_URL + 'safario-logo.webp'} alt='SAFARIO – Finance, investice a majetek'/><select aria-label="Language" defaultValue={localStorage.getItem('safario-language')||'cs'} onChange={e=>{localStorage.setItem('safario-language',e.target.value);window.location.reload();}} style={{background:'#0c1726',color:'#f4f0e8',border:'1px solid #43536a',borderRadius:8,padding:7}}><option value="cs">CZ</option><option value="en">EN</option></select></div><h2 style={{marginBottom:6}}>{authMode==='login'?tr('Přihlášení','Sign in'):tr('Vytvořit účet','Create account')}</h2><p style={{color:'#9aa9bd',fontSize:13}}>{tr('Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.','Use the same account on your phone and computer. Your data will be stored in the cloud.')}</p><label style={{display:'block',marginTop:20,fontSize:12}}>{tr('E-mail','Email')}<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label><label style={{display:'block',marginTop:14,fontSize:12}}>{tr('Heslo','Password')}<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}{resetSent&&<p style={{color:'#70d0a5',fontSize:12}}>Odkaz pro obnovu hesla jsme odeslali na zadaný e-mail.</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?tr('Pracuji…','Working…'):authMode==='login'?tr('Přihlásit se','Sign in'):tr('Vytvořit účet','Create account')}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?tr('Ještě nemám účet – registrace','I need an account – sign up'):tr('Už mám účet – přihlásit','I already have an account – sign in')}</button>{authMode==='login'&&<button type="button" disabled={busy} onClick={resetPassword} style={{width:'100%',marginTop:8,padding:9,border:0,background:'transparent',color:'#9aa9bd',fontSize:12}}>{tr('Zapomněl jsem heslo','Forgot password')}</button>}</form></div>;
