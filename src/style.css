@@ -789,3 +789,21 @@ form:has(.auth-header){
 @keyframes portfolio-dot-pulse{0%,100%{opacity:1;r:5}50%{opacity:.55;r:7}}
 @media(max-width:600px){.portfolio-line-chart{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.portfolio-line-path,.portfolio-line-dot{animation:none}.portfolio-line-path{stroke-dashoffset:0}.portfolio-line-series{transition:none}}
+
+
+/* SAFARIO cashflow progress meters – live totals on a 0–300k scale */
+.cashflow-meters{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:17px 0 12px}
+.money-meter{padding:13px 14px;border:1px solid #34465c;border-radius:11px;background:linear-gradient(120deg,#13263a,#0d1928);min-width:0}
+.money-meter-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.money-meter-head span{font-size:11px;color:#aab9ca;font-weight:700}
+.money-meter-head strong{font:800 17px Manrope;color:#bce9d3;white-space:nowrap}
+.money-meter.expense .money-meter-head strong{color:#f0b0aa}
+.money-meter-track{height:12px;border-radius:20px;background:#29394d;overflow:hidden;box-shadow:inset 0 1px 3px #0007}
+.money-meter-track i{height:100%;display:block;border-radius:20px;background:linear-gradient(90deg,#328c70,#80d9a8);transition:width .75s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 13px #51c99a55}
+.money-meter.expense .money-meter-track i{background:linear-gradient(90deg,#a84f53,#f08b79);box-shadow:0 0 13px #ed807055}
+.money-meter-scale{display:flex;justify-content:space-between;gap:5px;margin-top:7px;color:#788ba2;font-size:8px}
+.cashflow-meters .money-meter{padding:11px 12px}
+.rotary-adjust>.money-meter{margin:12px 0 16px}
+.broker-item>div:first-child small{line-height:1.45}
+.investment-chart{position:relative}
+@media(max-width:600px){.cashflow-meters{grid-template-columns:1fr;gap:9px}.money-meter-head strong{font-size:16px}}
