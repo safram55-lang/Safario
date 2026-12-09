@@ -3,9 +3,18 @@ import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, P
 
 const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
 const initial = {
-  transactions: [],
+  transactions: [
+    { id: 101, title: 'Mzda – hasiči', type: 'income', amount: 54000, group: 'work', category: 'Zaměstnání', date: '2026-12-01' },
+    { id: 102, title: 'Podnikání', type: 'income', amount: 40000, group: 'otherIncome', category: 'SafraFilm', date: '2026-12-01' },
+    { id: 103, title: 'Nájem – byt 1', type: 'income', amount: 16000, group: 'otherIncome', category: 'Nájem', date: '2026-12-01' },
+    { id: 104, title: 'Nájem – byt 2', type: 'income', amount: 12000, group: 'otherIncome', category: 'Nájem', date: '2026-12-01' }
+  ],
   properties: [],
-  loans: [],
+  loans: [
+    { id: 201, name: 'Hypotéka – byt 1', balance: 0, payment: 15400 },
+    { id: 202, name: 'Hypotéka – byt 2', balance: 0, payment: 19500 },
+    { id: 203, name: 'Hypotéka – dům', balance: 0, payment: 18500 }
+  ],
   investments: []
 };
 
@@ -13,6 +22,8 @@ function loadData() {
   try {
     const saved = JSON.parse(localStorage.getItem('safario-data') || '{}');
     const data = { ...initial, ...saved };
+    if (!Array.isArray(saved.transactions) || saved.transactions.length === 0) data.transactions = initial.transactions;
+    if (!Array.isArray(saved.loans) || saved.loans.length === 0) data.loans = initial.loans;
     // Remove only the original demo records shipped with early SAFARIO versions.
     data.transactions = (data.transactions || []).filter(x => !(
       (x.id === 1 && x.title === 'Nájem – byt 1') ||
@@ -74,11 +85,11 @@ export default function App() {
       {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol">S</div></section>
         <section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b>{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
-          <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM – HASIČI</span><ArrowUpRight size={18}/></div><b>{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0) || 54000)}</b><small>Příjem z práce – klikni pro detail</small></button>
+          <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM – HASIČI</span><ArrowUpRight size={18}/></div><b>{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Příjem z práce – klikni pro detail</small></button>
           <button className="stat-card" onClick={() => setActiveTile('otherExpenses')}><div className="stat-top"><span>OSTATNÍ VÝDAJE</span><Wallet size={18}/></div><b>{money(data.transactions.filter(x=>x.type==='expense' && x.group==='otherExpenses').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Poplatky za byty, XTB, trvalé příkazy</small></button>
-          <button className="stat-card" onClick={() => setActiveTile('otherIncome')}><div className="stat-top"><span>OSTATNÍ PŘÍJMY</span><ArrowUpRight size={18}/></div><b>{money(data.transactions.filter(x=>x.type==='income' && x.group==='otherIncome').reduce((s,x)=>s+Number(x.amount||0),0) || 68000)}</b><small>Nájmy a podnikání – klikni pro detail</small></button>
+          <button className="stat-card" onClick={() => setActiveTile('otherIncome')}><div className="stat-top"><span>OSTATNÍ PŘÍJMY</span><ArrowUpRight size={18}/></div><b>{money(data.transactions.filter(x=>x.type==='income' && x.group==='otherIncome').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Nájmy a podnikání – klikni pro detail</small></button>
         </section>
-        <section className="panel" style={{marginTop:16}}><div className="panel-head"><div><span className="eyebrow">MĚSÍČNÍ BILANCE</span><h3>Příjmy minus výdaje</h3></div></div><div className="balance-line"><span>Orientační výsledek</span><b className="green">{money(54000+68000-53400)}</b></div></section>
+        <section className="panel" style={{marginTop:16}}><div className="panel-head"><div><span className="eyebrow">MĚSÍČNÍ BILANCE</span><h3>Příjmy minus výdaje</h3></div></div><div className="balance-line"><span>Orientační výsledek</span><b className="green">{money(data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0)-data.loans.reduce((s,x)=>s+Number(x.payment||0),0)-data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0))}</b></div></section>
         <section className="content-grid"><div className="panel"><div className="panel-head"><div><span className="eyebrow">PENĚŽNÍ TOK</span><h3>Příjmy a výdaje</h3></div><button className="text-button" onClick={() => setPage('Pohyby')}>Všechny pohyby →</button></div><div className="flow-row"><div className="flow-box positive"><ArrowUpRight/><small>Příjmy</small><b>{money(totals.income)}</b></div><div className="flow-box negative"><ArrowDownRight/><small>Výdaje</small><b>{money(totals.expense)}</b></div></div><div className="balance-line"><span>Rozdíl v evidenci</span><b className={totals.income - totals.expense >= 0 ? 'green' : 'red'}>{money(totals.income - totals.expense)}</b></div></div>
         <div className="panel quick-panel"><div className="panel-head"><div><span className="eyebrow">RYCHLÉ AKCE</span><h3>Přidat záznam</h3></div></div><button className="quick-action" onClick={() => openAdd('transaction')}><span className="quick-icon"><Wallet/></span><span><b>Příjem nebo výdaj</b><small>Zapsat finanční pohyb</small></span><Plus/></button><button className="quick-action" onClick={() => openAdd('property')}><span className="quick-icon"><Building2/></span><span><b>Nemovitost</b><small>Přidat byt nebo dům</small></span><Plus/></button><button className="quick-action" onClick={() => openAdd('loan')}><span className="quick-icon"><CreditCard/></span><span><b>Úvěr</b><small>Zaevidovat hypotéku</small></span><Plus/></button></div></section>
         <section className="panel"><div className="panel-head"><div><span className="eyebrow">POSLEDNÍ AKTIVITY</span><h3>Poslední pohyby</h3></div><button className="text-button" onClick={() => setPage('Pohyby')}>Zobrazit vše →</button></div><Transactions items={data.transactions.slice(0, 5)} onDelete={(id) => remove('transactions', id)}/></section>
