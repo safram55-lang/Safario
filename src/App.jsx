@@ -1,0 +1,93 @@
+import React, { useMemo, useState } from 'react';
+import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark } from 'lucide-react';
+
+const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const initial = {
+  transactions: [
+    { id: 1, title: 'Nájem – byt 1', type: 'income', amount: 16000, date: '2026-12-01', category: 'Nájem' },
+    { id: 2, title: 'Nájem – byt 2', type: 'income', amount: 12000, date: '2026-12-01', category: 'Nájem' },
+    { id: 3, title: 'Splátka hypotéky', type: 'expense', amount: 18500, date: '2026-12-05', category: 'Bydlení' }
+  ],
+  properties: [
+    { id: 1, name: 'Byt 1', value: 0, rent: 16000, debt: 0 },
+    { id: 2, name: 'Byt 2', value: 0, rent: 12000, debt: 0 },
+    { id: 3, name: 'Dům', value: 0, rent: 0, debt: 0 }
+  ],
+  loans: [],
+  investments: []
+};
+
+function loadData() {
+  try { return { ...initial, ...JSON.parse(localStorage.getItem('safario-data') || '{}') }; }
+  catch { return initial; }
+}
+
+export default function App() {
+  const [data, setData] = useState(loadData);
+  const [page, setPage] = useState('Přehled');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [modal, setModal] = useState('');
+  const [form, setForm] = useState({});
+  const save = (next) => { setData(next); localStorage.setItem('safario-data', JSON.stringify(next)); };
+  const totals = useMemo(() => {
+    const income = data.transactions.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
+    const expense = data.transactions.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+    const assets = data.properties.reduce((s, x) => s + Number(x.value || 0), 0) + data.investments.reduce((s, x) => s + Number(x.value || 0), 0);
+    const debt = data.loans.reduce((s, x) => s + Number(x.balance || 0), 0) + data.properties.reduce((s, x) => s + Number(x.debt || 0), 0);
+    return { income, expense, assets, debt, net: assets - debt };
+  }, [data]);
+  const nav = [
+    ['Přehled', LayoutDashboard], ['Pohyby', Wallet], ['Nemovitosti', Building2],
+    ['Úvěry', CreditCard], ['Investice', TrendingUp]
+  ];
+  const openAdd = (kind) => { setForm({ date: new Date().toISOString().slice(0, 10), type: 'expense' }); setModal(kind); };
+  const submit = (e) => {
+    e.preventDefault();
+    const id = Date.now();
+    if (modal === 'transaction') save({ ...data, transactions: [{ ...form, id, amount: Number(form.amount) }, ...data.transactions] });
+    if (modal === 'property') save({ ...data, properties: [...data.properties, { ...form, id, value: Number(form.value || 0), rent: Number(form.rent || 0), debt: Number(form.debt || 0) }] });
+    if (modal === 'loan') save({ ...data, loans: [...data.loans, { ...form, id, balance: Number(form.balance || 0), payment: Number(form.payment || 0) }] });
+    if (modal === 'investment') save({ ...data, investments: [...data.investments, { ...form, id, value: Number(form.value || 0) }] });
+    setModal('');
+  };
+  const remove = (collection, id) => save({ ...data, [collection]: data[collection].filter(x => x.id !== id) });
+
+  return <div className="app-shell">
+    <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
+      <div className="brand"><div className="brand-mark">S</div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
+      <div className="nav-label">HLAVNÍ MENU</div>
+      {nav.map(([label, Icon]) => <button key={label} className={'nav-item ' + (page === label ? 'active' : '')} onClick={() => { setPage(label); setMenuOpen(false); }}><Icon size={18}/>{label}</button>)}
+      <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div><div className="privacy">Data jsou uložena pouze v tomto zařízení.</div></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div><span className="eyebrow">OSOBNÍ FINANCE</span><h1>{page}</h1></div><div className="top-actions"><span className="status-dot"></span><span>Lokální režim</span></div></header>
+      {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol">S</div></section>
+        <section className="stats-grid">
+          <Stat label="ČISTÉ JMĚNÍ" value={money(totals.net)} icon={Landmark} note="Majetek minus závazky" />
+          <Stat label="CELKOVÝ MAJETEK" value={money(totals.assets)} icon={Building2} note="Nemovitosti a investice" />
+          <Stat label="ZÁVAZKY" value={money(totals.debt)} icon={CreditCard} note="Zůstatky úvěrů" />
+          <Stat label="PŘÍJMY V EVIDENCI" value={money(totals.income)} icon={ArrowUpRight} note="Součet zadaných příjmů" />
+        </section>
+        <section className="content-grid"><div className="panel"><div className="panel-head"><div><span className="eyebrow">PENĚŽNÍ TOK</span><h3>Příjmy a výdaje</h3></div><button className="text-button" onClick={() => setPage('Pohyby')}>Všechny pohyby →</button></div><div className="flow-row"><div className="flow-box positive"><ArrowUpRight/><small>Příjmy</small><b>{money(totals.income)}</b></div><div className="flow-box negative"><ArrowDownRight/><small>Výdaje</small><b>{money(totals.expense)}</b></div></div><div className="balance-line"><span>Rozdíl v evidenci</span><b className={totals.income - totals.expense >= 0 ? 'green' : 'red'}>{money(totals.income - totals.expense)}</b></div></div>
+        <div className="panel quick-panel"><div className="panel-head"><div><span className="eyebrow">RYCHLÉ AKCE</span><h3>Přidat záznam</h3></div></div><button className="quick-action" onClick={() => openAdd('transaction')}><span className="quick-icon"><Wallet/></span><span><b>Příjem nebo výdaj</b><small>Zapsat finanční pohyb</small></span><Plus/></button><button className="quick-action" onClick={() => openAdd('property')}><span className="quick-icon"><Building2/></span><span><b>Nemovitost</b><small>Přidat byt nebo dům</small></span><Plus/></button><button className="quick-action" onClick={() => openAdd('loan')}><span className="quick-icon"><CreditCard/></span><span><b>Úvěr</b><small>Zaevidovat hypotéku</small></span><Plus/></button></div></section>
+        <section className="panel"><div className="panel-head"><div><span className="eyebrow">POSLEDNÍ AKTIVITY</span><h3>Poslední pohyby</h3></div><button className="text-button" onClick={() => setPage('Pohyby')}>Zobrazit vše →</button></div><Transactions items={data.transactions.slice(0, 5)} onDelete={(id) => remove('transactions', id)}/></section>
+      </>}
+      {page === 'Pohyby' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">PŘÍJMY A VÝDAJE</span><h3>Finanční pohyby</h3></div><button className="primary" onClick={() => openAdd('transaction')}><Plus size={16}/> Přidat pohyb</button></div><Transactions items={data.transactions} onDelete={(id) => remove('transactions', id)}/></section>}
+      {page === 'Nemovitosti' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">TVŮJ REALITNÍ MAJETEK</span><h3>Nemovitosti</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> Přidat nemovitost</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card" key={x.id}><Building2/><h3>{x.name}</h3><small>Odhadovaná hodnota</small><b>{money(x.value)}</b><div className="mini-line"><span>Nájem / měsíc</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>Dluh</span><strong>{money(x.debt)}</strong></div><button className="delete-link" onClick={() => remove('properties', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div></section>}
+      {page === 'Úvěry' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">HYPOTÉKY A PŮJČKY</span><h3>Úvěry</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> Přidat úvěr</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card" key={x.id}><CreditCard/><h3>{x.name}</h3><small>Zbývající dluh</small><b>{money(x.balance)}</b><div className="mini-line"><span>Měsíční splátka</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={() => remove('loans', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadaný žádný úvěr."/>}</section>}
+      {page === 'Investice' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">PORTFOLIO A REZERVY</span><h3>Investice a úspory</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> Přidat investici</button></div>{data.investments.length ? <div className="cards-grid">{data.investments.map(x => <div className="data-card" key={x.id}><TrendingUp/><h3>{x.name}</h3><small>Aktuální hodnota</small><b>{money(x.value)}</b><button className="delete-link" onClick={() => remove('investments', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadané žádné investice."/>}</section>}
+      <footer>SAFARIO <span>•</span> Verze 0.1.0 <span>•</span> Tvoje finance. Tvoje kontrola.</footer>
+    </main>
+    {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{modal === 'transaction' ? 'Nový finanční pohyb' : modal === 'property' ? 'Nová nemovitost' : modal === 'loan' ? 'Nový úvěr' : 'Nová investice'}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
+      {modal === 'transaction' && <><Field label="Název" name="title" form={form} setForm={setForm} required/><Field label="Částka (Kč)" name="amount" type="number" form={form} setForm={setForm} required/><label>Typ<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value})}><option value="income">Příjem</option><option value="expense">Výdaj</option></select></label><Field label="Kategorie" name="category" form={form} setForm={setForm}/><Field label="Datum" name="date" type="date" form={form} setForm={setForm}/></>}
+      {modal === 'property' && <><Field label="Název nemovitosti" name="name" form={form} setForm={setForm} required/><Field label="Odhadovaná hodnota (Kč)" name="value" type="number" form={form} setForm={setForm}/><Field label="Nájem za měsíc (Kč)" name="rent" type="number" form={form} setForm={setForm}/><Field label="Dluh k nemovitosti (Kč)" name="debt" type="number" form={form} setForm={setForm}/></>}
+      {modal === 'loan' && <><Field label="Název úvěru" name="name" form={form} setForm={setForm} required/><Field label="Zbývající dluh (Kč)" name="balance" type="number" form={form} setForm={setForm}/><Field label="Měsíční splátka (Kč)" name="payment" type="number" form={form} setForm={setForm}/></>}
+      {modal === 'investment' && <><Field label="Název investice / účtu" name="name" form={form} setForm={setForm} required/><Field label="Aktuální hodnota (Kč)" name="value" type="number" form={form} setForm={setForm}/></>}
+      <button className="primary submit" type="submit">Uložit záznam</button></form></div>}
+  </div>;
+}
+
+function Stat({ label, value, icon: Icon, note }) { return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={18}/></div><b>{value}</b><small>{note}</small></div>; }
+function Field({ label, name, type='text', form, setForm, required=false }) { return <label>{label}<input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/></label>; }
+function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
+function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || 'Ostatní'} · {x.date || 'Bez data'}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{x.type === 'income' ? '+' : '−'}{money(x.amount)}</strong><button className="delete-icon" title="Smazat" onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text="Zatím tu nejsou žádné pohyby. Přidej první záznam."/>; }
