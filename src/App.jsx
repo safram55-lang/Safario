@@ -270,6 +270,7 @@ function Dashboard({ user, onSignOut }) {
   if (locked) {
     const hasPin = Boolean(localStorage.getItem('safario-pin-hash'));
     return <div className='pin-lock'><div className='pin-lock-card'>
+      <select className='pin-language' aria-label={tr('Jazyk aplikace','App language')} value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value='cs'>Čeština</option><option value='en'>English</option></select>
       <div className='pin-lock-logo'><img src={import.meta.env.BASE_URL + 'safario-icon.svg'} alt='SAFARIO'/></div>
       <div className='pin-lock-brand'>SAFARIO</div>
       <h2>{hasPin ? tr('SAFARIO je uzamčeno','SAFARIO is locked') : tr('Zabezpečení SAFARIO','Secure SAFARIO')}</h2>
