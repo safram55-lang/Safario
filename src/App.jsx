@@ -31,16 +31,22 @@ function BrandSymbol({ size = 28 }) { return <img src={import.meta.env.BASE_URL 
 
 function normalizeRotaryData(data) {
   return { ...data, transactions: (data.transactions || []).map(x => {
-    if (x.category !== 'Otočné kolečko') return x;
-    if (x.group === 'otherExpenses') return { ...x, type: 'expense', amount: Number(x.amount) || 0 };
-    if (x.group === 'otherIncome') return { ...x, type: 'income', amount: Number(x.amount) || 0 };
+    if (x.category === 'Otočné kolečko') {
+      if (x.group === 'otherExpenses') return { ...x, type: 'expense', amount: Number(x.amount) || 0 };
+      if (x.group === 'otherIncome') return { ...x, type: 'income', amount: Number(x.amount) || 0 };
+    }
+    if (!x.group) return { ...x, group: x.type === 'income' ? 'otherIncome' : 'otherExpenses' };
     return x;
   }) };
 }
 
-function loadData() {
+const dataStorageKey = (userId = 'local-only') => userId && userId !== 'local-only' ? 'safario-data-' + userId : 'safario-data';
+const persistData = (userId, value) => localStorage.setItem(dataStorageKey(userId), JSON.stringify(value));
+
+function loadData(userId = 'local-only') {
   try {
-    const saved = JSON.parse(localStorage.getItem('safario-data') || '{}');
+    const stored = localStorage.getItem(dataStorageKey(userId)) ?? (userId !== 'local-only' ? localStorage.getItem('safario-data') : null);
+    const saved = JSON.parse(stored || '{}');
     const data = { ...initial, ...saved };
     if (!Array.isArray(saved.transactions) || saved.transactions.length === 0) data.transactions = initial.transactions;
     data.transactions = data.transactions.map(x => x.title === 'Mzda – hasiči' ? {...x, title:'Příjem ze zaměstnání', category:'Práce'} : x);
@@ -64,7 +70,7 @@ function loadData() {
 }
 
 function Dashboard({ user, onSignOut }) {
-  const [data, setData] = useState(loadData);
+  const [data, setData] = useState(() => loadData(user.id));
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Připojuji cloud…');
   const [locked, setLocked] = useState(true);
@@ -78,7 +84,7 @@ function Dashboard({ user, onSignOut }) {
     let active = true;
     let channel;
     const connect = async () => {
-      const localData = loadData();
+      const localData = loadData(user.id);
       const { data: row, error } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
       if (!active) return;
       if (error) {
@@ -89,7 +95,7 @@ function Dashboard({ user, onSignOut }) {
       if (row?.data) {
         const normalized = normalizeRotaryData(row.data);
         setData(normalized);
-        localStorage.setItem('safario-data', JSON.stringify(normalized));
+        persistData(user.id, normalized);
       } else {
         const { error: saveError } = await supabase.from('safario_data').upsert({ user_id: user.id, data: localData });
         if (saveError) setCloudStatus('Cloud zatím není dostupný');
@@ -101,7 +107,7 @@ function Dashboard({ user, onSignOut }) {
         if (payload.new?.data) {
           const normalized = normalizeRotaryData(payload.new.data);
           setData(normalized);
-          localStorage.setItem('safario-data', JSON.stringify(normalized));
+          persistData(user.id, normalized);
           setCloudStatus('Synchronizováno');
         }
       }).subscribe();
@@ -189,7 +195,7 @@ function Dashboard({ user, onSignOut }) {
     setPinValue(''); setPinConfirm(''); setPinError(tr('PIN byl uložen v tomto zařízení.','PIN saved on this device.'));
     if (supabase && user.id !== 'local-only') {
       const { data: row } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
-      if (row?.data) { const restored = normalizeRotaryData(row.data); setData(restored); localStorage.setItem('safario-data', JSON.stringify(restored)); }
+      if (row?.data) { const restored = normalizeRotaryData(row.data); setData(restored); persistData(user.id, restored); }
     }
     setLocked(false);
   };
@@ -200,7 +206,7 @@ function Dashboard({ user, onSignOut }) {
         const { data: row, error } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
         if (error) { setPinError(tr('Data se nepodařilo načíst z cloudu. Zkus to znovu.','Could not load data from the cloud. Try again.')); return; }
         const restored = row?.data ? normalizeRotaryData(row.data) : { transactions: [], properties: [], loans: [], investments: [] };
-        setData(restored); localStorage.setItem('safario-data', JSON.stringify(restored));
+        setData(restored); persistData(user.id, restored);
       }
       setLocked(false); setUnlockValue(''); setPinError('');
     } else setPinError(tr('Nesprávný PIN.','Incorrect PIN.'));
@@ -236,15 +242,17 @@ function Dashboard({ user, onSignOut }) {
   const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments }); alert(tr('Záloha byla obnovena.','Backup restored.')); } catch { alert(tr('Soubor není platná záloha SAFARIO.','This is not a valid SAFARIO backup.')); } }; reader.readAsText(file); };
   const save = async (next) => {
     setData(next);
-    localStorage.setItem('safario-data', JSON.stringify(next));
+    persistData(user.id, next);
     if (cloudReady) {
       const { error } = await supabase.from('safario_data').upsert({ user_id: user.id, data: next });
       setCloudStatus(error ? 'Chyba synchronizace – lokální záloha zachována' : 'Synchronizováno');
     }
   };
   const totals = useMemo(() => {
-    const income = data.transactions.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-    const expense = data.transactions.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+    const income = data.transactions.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount || 0), 0);
+    const transactionExpenses = data.transactions.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount || 0), 0);
+    const loanPayments = data.loans.reduce((s, x) => s + Number(x.payment || 0), 0);
+    const expense = transactionExpenses + loanPayments;
     const assets = data.properties.reduce((s, x) => s + Number(x.value || 0), 0) + data.investments.reduce((s, x) => s + Number(x.value || 0), 0);
     const debt = data.loans.reduce((s, x) => s + Number(x.balance || 0), 0) + data.properties.reduce((s, x) => s + Number(x.debt || 0), 0);
     return { income, expense, assets, debt, net: assets - debt };
@@ -254,11 +262,11 @@ function Dashboard({ user, onSignOut }) {
   ] : [
     ['Přehled', LayoutDashboard], ['Pohyby', Wallet], ['Nemovitosti', Building2], ['Úvěry', CreditCard], ['Investice', TrendingUp], ['Nastavení', Settings]
   ];
-  const openAdd = (kind) => { setForm({ date: new Date().toISOString().slice(0, 10), type: 'expense' }); setModal(kind); };
+  const openAdd = (kind) => { setForm({ date: new Date().toISOString().slice(0, 10), type: 'expense', group: 'otherExpenses' }); setModal(kind); };
   const submit = (e) => {
     e.preventDefault();
     const id = Date.now();
-    if (modal === 'transaction') save({ ...data, transactions: editingId ? data.transactions.map(x => x.id === editingId ? { ...form, id: editingId, amount: Number(form.amount) } : x) : [{ ...form, id, amount: Number(form.amount) }, ...data.transactions] });
+    if (modal === 'transaction') { const transaction = { ...form, id: editingId || id, amount: Number(form.amount), group: form.group || (form.type === 'income' ? 'otherIncome' : 'otherExpenses') }; save({ ...data, transactions: editingId ? data.transactions.map(x => x.id === editingId ? transaction : x) : [transaction, ...data.transactions] }); }
     if (modal === 'property') save({ ...data, properties: [...data.properties, { ...form, id, value: Number(form.value || 0), rent: Number(form.rent || 0), debt: Number(form.debt || 0) }] });
     if (modal === 'loan') save({ ...data, loans: editingId ? data.loans.map(x => x.id === editingId ? { ...form, id: editingId, balance: Number(form.balance || 0), payment: Number(form.payment || 0) } : x) : [...data.loans, { ...form, id, balance: Number(form.balance || 0), payment: Number(form.payment || 0) }] });
     setEditingId(null);
@@ -291,7 +299,7 @@ function Dashboard({ user, onSignOut }) {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>{tr('Moje SAFARIO','My SAFARIO')}</b><small>{tr('Osobní účet','Personal account')}</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><div className="topbar-brand"><img src={import.meta.env.BASE_URL + 'safario-icon.webp'} alt="SAFARIO"/><span>SAFARIO</span></div><h1 className="topbar-title">{tr('Finance pod kontrolou','Your finances at a glance')}</h1></div><div className="top-actions"><button className="secondary" onClick={()=>{setData({transactions:[],properties:[],loans:[],investments:[]});localStorage.removeItem('safario-data');setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');}}>{tr('Odhlásit','Lock app')}</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><h1 className="topbar-title">{tr('Finance pod kontrolou','Your finances at a glance')}</h1></div><div className="top-actions"><button className="secondary" onClick={async()=>{if(user.id==='local-only'){setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');return;}try{await onSignOut();}catch(error){setCloudStatus(error?.message||'Odhlášení se nepodařilo.');}}}>{tr('Odhlásit','Lock app')}</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>{tr('HYPOTÉKY','LOANS')}</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>{tr('Měsíční splátky – klikni pro detail','Monthly payments – click for details')}</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>{tr('PŘÍJEM ZE ZAMĚSTNÁNÍ','EMPLOYMENT INCOME')}</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>{tr('Příjem ze zaměstnání – klikni pro detail','Employment income – click for details')}</small></button>
@@ -320,7 +328,7 @@ function Dashboard({ user, onSignOut }) {
       {data.transactions.filter(x=>x.group===activeTile).map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.title}</b><small>{x.category||tr('Ostatní','Other')}</small></div><strong className={x.type==='income'?'green':'red'}>{Number(x.amount)<0?'−':'+'}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('transaction')}}>✎</button><button className="delete-icon" onClick={()=>remove('transactions',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setForm({date:new Date().toISOString().slice(0,10),type:activeTile==='otherExpenses'?'expense':'income',group:activeTile});setModal('transaction');setActiveTile('')}}><Plus size={16}/> {tr('Přidat položku','Add item')}</button></>}
     </div></div>}
     {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{editingId ? tr('Upravit položku','Edit record') : modal === 'transaction' ? tr('Nový finanční pohyb','New transaction') : modal === 'property' ? tr('Nová nemovitost','New property') : modal === 'loan' ? tr('Nový úvěr','New loan') : tr('Nová investice','New investment')}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
-      {modal === 'transaction' && <><Field label={tr('Název','Name')} name="title" form={form} setForm={setForm} required/><Field label={tr('Částka (Kč)','Amount (CZK)')} name="amount" type="number" form={form} setForm={setForm} required/><label>{tr('Typ','Type')}<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value})}><option value="income">{tr('Příjem','Income')}</option><option value="expense">{tr('Výdaj','Expense')}</option></select></label><Field label={form.type === "income" ? tr('Zaměstnavatel / zdroj příjmu','Employer / income source') : tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/><Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/></>}
+      {modal === 'transaction' && <><Field label={tr('Název','Name')} name="title" form={form} setForm={setForm} required/><Field label={tr('Částka (Kč)','Amount (CZK)')} name="amount" type="number" form={form} setForm={setForm} required/><label>{tr('Typ','Type')}<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value,group:e.target.value === 'income' ? (form.group === 'work' ? 'work' : 'otherIncome') : 'otherExpenses'})}><option value="income">{tr('Příjem','Income')}</option><option value="expense">{tr('Výdaj','Expense')}</option></select></label><Field label={form.type === "income" ? tr('Zaměstnavatel / zdroj příjmu','Employer / income source') : tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/><Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/></>}
       {modal === 'property' && <><Field label={tr('Název nemovitosti','Property name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Odhadovaná hodnota (Kč)','Estimated value (CZK)')} name="value" type="number" form={form} setForm={setForm}/><Field label={tr('Nájem za měsíc (Kč)','Monthly rent (CZK)')} name="rent" type="number" form={form} setForm={setForm}/><Field label={tr('Dluh k nemovitosti (Kč)','Property debt (CZK)')} name="debt" type="number" form={form} setForm={setForm}/></>}
       {modal === 'loan' && <><Field label={tr('Název úvěru','Loan name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Zbývající dluh (Kč)','Remaining debt (CZK)')} name="balance" type="number" form={form} setForm={setForm}/><Field label={tr('Měsíční splátka (Kč)','Monthly payment (CZK)')} name="payment" type="number" form={form} setForm={setForm}/></>}
       {modal === 'investment' && <><Field label={tr('Název investice / účtu','Investment / account name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Aktuální hodnota (Kč)','Current value (CZK)')} name="value" type="number" form={form} setForm={setForm}/></>}
