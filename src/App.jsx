@@ -291,7 +291,7 @@ function Dashboard({ user, onSignOut }) {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>{tr('Moje SAFARIO','My SAFARIO')}</b><small>{tr('Osobní účet','Personal account')}</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><span className="topbar-kicker">SAFARIO</span><h1 className="topbar-title">{tr('Finance pod kontrolou','Your finances at a glance')}</h1></div><div className="top-actions"><button className="secondary" onClick={()=>{setData({transactions:[],properties:[],loans:[],investments:[]});localStorage.removeItem('safario-data');setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');}}>{tr('Odhlásit','Lock app')}</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><div className="topbar-brand"><img src={import.meta.env.BASE_URL + 'safario-icon.webp'} alt="SAFARIO"/><span>SAFARIO</span></div><h1 className="topbar-title">{tr('Finance pod kontrolou','Your finances at a glance')}</h1></div><div className="top-actions"><button className="secondary" onClick={()=>{setData({transactions:[],properties:[],loans:[],investments:[]});localStorage.removeItem('safario-data');setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');}}>{tr('Odhlásit','Lock app')}</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>{tr('HYPOTÉKY','LOANS')}</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>{tr('Měsíční splátky – klikni pro detail','Monthly payments – click for details')}</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>{tr('PŘÍJEM ZE ZAMĚSTNÁNÍ','EMPLOYMENT INCOME')}</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>{tr('Příjem ze zaměstnání – klikni pro detail','Employment income – click for details')}</small></button>
@@ -393,13 +393,13 @@ function RotaryAdjust({ label, mode, onCommit }) {
     const b = to.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
     return '#' + a.map((value, index) => Math.round(value + (b[index] - value) * amount).toString(16).padStart(2, '0')).join('');
   };
-  const wheelBorder = blendColor('#29394e', '#e3b95f', wheelProgress);
-  const wheelHighlight = blendColor('#34465e', '#ffe6a0', wheelProgress);
-  const wheelShade = blendColor('#111d2d', '#493018', wheelProgress);
-  const wheelInset = blendColor('#0b1421', '#322211', wheelProgress);
-  const wheelGlow = blendColor('#15263c', '#dca94d', wheelProgress);
-  const outerTrack = blendColor('#34465a', '#d9ad58', wheelProgress);
-  const innerTrack = blendColor('#3b4d63', '#f4d28a', wheelProgress);
+  const wheelBorder = blendColor('#3979ad', '#e7b85e', wheelProgress);
+  const wheelHighlight = blendColor('#4d91c5', '#ffe6a0', wheelProgress);
+  const wheelShade = blendColor('#153653', '#69451f', wheelProgress);
+  const wheelInset = blendColor('#102b43', '#513716', wheelProgress);
+  const wheelGlow = blendColor('#246a9b', '#e3ad4d', wheelProgress);
+  const outerTrack = blendColor('#4b91c5', '#e2b45e', wheelProgress);
+  const innerTrack = blendColor('#8ab9dc', '#ffe0a0', wheelProgress);
   const endRadians = (-90 + direction * sweep) * Math.PI / 180;
   const endX = 50 + 36 * Math.cos(endRadians);
   const endY = 50 + 36 * Math.sin(endRadians);
