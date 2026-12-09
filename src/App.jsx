@@ -331,35 +331,34 @@ function Dashboard({ user, onSignOut }) {
 function RotaryAdjust({ label, mode, onCommit }) {
   const [amount, setAmount] = useState(0);
   const [held, setHeld] = useState(false);
-  const [angle, setAngle] = useState(-90);
+  const [angle, setAngle] = useState(0);
   const knobRef = useRef(null);
-  const timerRef = useRef(null);
   const lastAngleRef = useRef(null);
   const accumulatedRef = useRef(0);
   const heldRef = useRef(false);
   const pointerIdRef = useRef(null);
   const isExpense = mode === 'otherExpenses';
+  // Zero is fixed at 12 o'clock; positive angles move clockwise.
   const angleAt = (event) => {
     const rect = knobRef.current.getBoundingClientRect();
-    return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI;
+    const radians = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
+    let degrees = (radians * 180 / Math.PI) + 90;
+    if (degrees > 180) degrees -= 360;
+    if (degrees < -180) degrees += 360;
+    return degrees;
   };
   const start = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    accumulatedRef.current = 0;
-    lastAngleRef.current = angleAt(event);
+    const initialAngle = angleAt(event);
+    accumulatedRef.current = initialAngle;
+    lastAngleRef.current = initialAngle;
     pointerIdRef.current = event.pointerId;
-    heldRef.current = false;
-    setHeld(false);
-    setAmount(0);
-    setAngle(lastAngleRef.current);
+    heldRef.current = true;
+    setHeld(true);
+    setAngle(initialAngle);
+    setAmount(Math.round(Math.abs(initialAngle) / 4) * 100);
     try { knobRef.current.setPointerCapture(event.pointerId); } catch {}
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      heldRef.current = true;
-      setHeld(true);
-    }, 300);
   };
   const move = (event) => {
     if (pointerIdRef.current !== event.pointerId || !heldRef.current || lastAngleRef.current === null) return;
@@ -367,17 +366,13 @@ function RotaryAdjust({ label, mode, onCommit }) {
     let delta = nextAngle - lastAngleRef.current;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
-    // Ignore tiny sensor jitter while keeping slow, deliberate turns precise.
-    if (Math.abs(delta) < 0.35) return;
     accumulatedRef.current += delta;
     lastAngleRef.current = nextAngle;
-    setAngle(nextAngle);
+    setAngle(accumulatedRef.current);
     setAmount(Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
   };
   const finish = (event) => {
     if (event && pointerIdRef.current !== null && event.pointerId !== undefined && event.pointerId !== pointerIdRef.current) return;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = null;
     if (heldRef.current && Math.abs(accumulatedRef.current) >= 2) {
       const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
       onCommit(accumulatedRef.current > 0 ? value : -value);
@@ -388,17 +383,25 @@ function RotaryAdjust({ label, mode, onCommit }) {
     lastAngleRef.current = null;
     accumulatedRef.current = 0;
     setAmount(0);
-    setAngle(-90);
+    setAngle(0);
   };
-  const circumference = 2 * Math.PI * 42;
-  const sweep = Math.min(359.9, Math.abs(accumulatedRef.current));
-  const litLength = circumference * sweep / 360;
-  const rotation = angle - (accumulatedRef.current >= 0 ? sweep : -sweep);
+  const sweep = Math.min(359.9, Math.abs(angle));
+  const direction = angle < 0 ? -1 : 1;
+  const endRadians = (-90 + direction * sweep) * Math.PI / 180;
+  const endX = 50 + 42 * Math.cos(endRadians);
+  const endY = 50 + 42 * Math.sin(endRadians);
+  const arcPath = sweep < 0.1 ? '' : `M 50 8 A 42 42 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${endX} ${endY}`;
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>{tr('Podrž kolečko a plynule otáčej prstem. Každý směr se počítá samostatně.','Hold the dial and rotate smoothly. Each direction is tracked separately.')} {isExpense ? tr('Doprava přidává výdaje, doleva je snižuje.','Turn right to increase expenses, left to reduce them.') : tr('Doprava přidává příjmy, doleva je snižuje.','Turn right to increase income, left to reduce it.')}</p>
+    <p>{tr('Nula je nahoře. Přidrž kolečko a pohybuj myší po jeho obvodu. Zvýraznění přesně sleduje její polohu.','Zero is at the top. Hold the dial and move the pointer around its edge. The highlight follows its position exactly.')} {isExpense ? tr('Po směru hodinových ručiček přidáváš výdaje, proti směru je snižuješ.','Clockwise increases expenses; counterclockwise decreases them.') : tr('Po směru hodinových ručiček přidáváš příjmy, proti směru je snižuješ.','Clockwise increases income; counterclockwise decreases them.')}</p>
     <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
-      <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/><circle className='rotary-lit-arc' cx='50' cy='50' r='42' fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round' strokeDasharray={litLength+' '+(circumference-litLength)} transform={'rotate('+(rotation-90)+' 50 50)'}/></svg>
+      <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'>
+        <circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/>
+        <circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/>
+        {sweep > 0.1 && <path d={arcPath} fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round'/>}
+        {held && <circle cx={endX} cy={endY} r='3.2' fill='#fff0b3' stroke='#ffd875' strokeWidth='1.5'/>}
+        <circle cx='50' cy='8' r='2.5' fill='#f4d58e'/>
+      </svg>
       <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>
     </button>
