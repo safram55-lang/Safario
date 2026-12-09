@@ -38,8 +38,8 @@ function BrandSymbol({ size = 28 }) {
 function normalizeRotaryData(data) {
   return { ...data, transactions: (data.transactions || []).map(x => {
     if (x.category !== 'Otočné kolečko') return x;
-    if (x.group === 'otherExpenses') return { ...x, type: 'expense', amount: -Math.abs(Number(x.amount) || 0) };
-    if (x.group === 'otherIncome') return { ...x, type: 'income', amount: Math.abs(Number(x.amount) || 0) };
+    if (x.group === 'otherExpenses') return { ...x, type: 'expense', amount: Number(x.amount) || 0 };
+    if (x.group === 'otherIncome') return { ...x, type: 'income', amount: Number(x.amount) || 0 };
     return x;
   }) };
 }
@@ -124,7 +124,7 @@ function Dashboard({ user, onSignOut }) {
   const [pinValue, setPinValue] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
-  const [locked, setLocked] = useState(() => Boolean(localStorage.getItem('safario-pin-hash')));
+  const [locked, setLocked] = useState(true);
   const [unlockValue, setUnlockValue] = useState('');
   const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs');
   const [biometryAvailable, setBiometryAvailable] = useState(false);
@@ -192,11 +192,23 @@ function Dashboard({ user, onSignOut }) {
     if (pinValue !== pinConfirm) { setPinError('Zadané PINy se neshodují.'); return; }
     localStorage.setItem('safario-pin-hash', await hashPin(pinValue));
     setPinValue(''); setPinConfirm(''); setPinError('PIN byl uložen v tomto zařízení.');
+    if (supabase && user.id !== 'local-only') {
+      const { data: row } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
+      if (row?.data) { const restored = normalizeRotaryData(row.data); setData(restored); localStorage.setItem('safario-data', JSON.stringify(restored)); }
+    }
+    setLocked(false);
   };
   const unlockWithPin = async () => {
     const saved = localStorage.getItem('safario-pin-hash');
-    if (saved && await hashPin(unlockValue) === saved) { setLocked(false); setUnlockValue(''); setPinError(''); }
-    else setPinError('Nesprávný PIN.');
+    if (saved && await hashPin(unlockValue) === saved) {
+      if (supabase && user.id !== 'local-only') {
+        const { data: row, error } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
+        if (error) { setPinError('Data se nepodařilo načíst z cloudu. Zkus to znovu.'); return; }
+        const restored = row?.data ? normalizeRotaryData(row.data) : { transactions: [], properties: [], loans: [], investments: [] };
+        setData(restored); localStorage.setItem('safario-data', JSON.stringify(restored));
+      }
+      setLocked(false); setUnlockValue(''); setPinError('');
+    } else setPinError('Nesprávný PIN.');
   };
   const checkForUpdate = async () => {
     setUpdateStatus('Kontroluji dostupnou verzi…');
@@ -259,9 +271,21 @@ function Dashboard({ user, onSignOut }) {
   };
   const remove = (collection, id) => save({ ...data, [collection]: data[collection].filter(x => x.id !== id) });
 
-  if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'><BrandSymbol size={32}/></div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj čtyřmístný PIN.</p>
-    <input autoFocus inputMode='numeric' maxLength='4' type='password' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,4))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>
-    <button className='primary' onClick={unlockWithPin}>Odemknout PINem</button>{biometryEnabled && biometryAvailable && <button className='secondary' onClick={unlockWithBiometry}><Fingerprint size={17}/> Odemknout biometricky</button>}{pinError&&<small>{pinError}</small>}</div></div>;
+  if (locked) {
+    const hasPin = Boolean(localStorage.getItem('safario-pin-hash'));
+    return <div className='pin-lock'><div className='pin-lock-card'>
+      <div className='pin-lock-logo'><img src={import.meta.env.BASE_URL + 'safario-icon.svg'} alt='SAFARIO'/></div>
+      <div className='pin-lock-brand'>SAFARIO</div>
+      <h2>{hasPin ? 'SAFARIO je uzamčeno' : 'Zabezpečení SAFARIO'}</h2>
+      <p>{hasPin ? 'Zadej svůj čtyřmístný PIN.' : 'Vytvoř si čtyřmístný PIN pro přístup k financím.'}</p>
+      {!hasPin && <input autoFocus inputMode='numeric' maxLength='4' type='password' placeholder='Nový 4místný PIN' value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,4))}/>}
+      {hasPin && <input autoFocus inputMode='numeric' maxLength='4' type='password' placeholder='••••' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,4))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>}
+      {!hasPin && <input inputMode='numeric' maxLength='4' type='password' placeholder='Potvrdit PIN' value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,4))}/>}
+      <button className='primary' onClick={hasPin ? unlockWithPin : savePin}>{hasPin ? 'Odemknout PINem' : 'Uložit PIN'}</button>
+      {hasPin && biometryEnabled && biometryAvailable && <button className='secondary' onClick={unlockWithBiometry}><Fingerprint size={17}/> Odemknout biometricky</button>}
+      {pinError&&<small>{pinError}</small>}
+    </div></div>;
+  }
   return <div className="app-shell">
     <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
       <div className="brand"><div className="brand-mark"><BrandSymbol size={27}/></div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
@@ -270,7 +294,7 @@ function Dashboard({ user, onSignOut }) {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><h1 className="topbar-title">Přehled majetku</h1><div className="top-actions"><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><span className="topbar-kicker">SAFARIO</span><h1 className="topbar-title">Finance a majetek</h1></div><div className="top-actions"><button className="secondary" onClick={()=>{setData({transactions:[],properties:[],loans:[],investments:[]});localStorage.removeItem('safario-data');setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');}}>Odhlásit</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM ZE ZAMĚSTNÁNÍ</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Příjem ze zaměstnání – klikni pro detail</small></button>
@@ -295,7 +319,7 @@ function Dashboard({ user, onSignOut }) {
     {activeTile && <div className="modal-backdrop" onClick={() => setActiveTile('')}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{({mortgages:'Hypotéky',work:'Příjem ze zaměstnání',otherExpenses:'Ostatní výdaje',otherIncome:'Ostatní příjmy'})[activeTile]}</h2><button className="icon-button" onClick={() => setActiveTile('')}><X/></button></div>
       {activeTile==='mortgages' && <><p>Pravidelné měsíční splátky hypoték. Jejich součet se odečítá od příjmu z práce.</p>{data.loans.map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.name}</b><small>Zůstatek: {money(x.balance)}</small></div><strong className="red">{money(x.payment)}/měs.</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('loan')}}>✎</button><button className="delete-icon" onClick={()=>remove('loans',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setActiveTile('');openAdd('loan')}}><Plus size={16}/> Přidat hypotéku</button></>}
       {activeTile!=='mortgages' && <><p>{activeTile==='work'?'Příjem ze zaměstnání. Název zdroje můžeš kdykoliv upravit.':activeTile==='otherExpenses'?'Pravidelné výdaje: XTB, telefon, platby za byty a další.':'Nájmy, podnájmy, podnikání a další příjmy.'}</p>
-      <RotaryAdjust mode={activeTile} label={activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů'} onCommit={delta=>{const isExpense=activeTile==='otherExpenses';const type=isExpense?'expense':'income';const title=isExpense?'Ruční úprava výdajů':'Ruční úprava příjmů';const amount=isExpense?-Math.abs(delta):Math.abs(delta);save({...data,transactions:[{id:Date.now(),title,type,amount,group:activeTile,category:'Otočné kolečko',date:new Date().toISOString().slice(0,10)},...data.transactions]});}}/>
+      <RotaryAdjust mode={activeTile} label={activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů'} onCommit={delta=>{const isExpense=activeTile==='otherExpenses';const type=isExpense?'expense':'income';const title=isExpense?'Ruční úprava výdajů':'Ruční úprava příjmů';const current=data.transactions.filter(x=>x.group===activeTile && x.type===type).reduce((sum,x)=>sum+Number(x.amount||0),0);const next=Math.max(0,current+delta);const amount=next-current;if(amount!==0)save({...data,transactions:[{id:Date.now(),title,type,amount,group:activeTile,category:'Otočné kolečko',date:new Date().toISOString().slice(0,10)},...data.transactions]});}}/>
       {data.transactions.filter(x=>x.group===activeTile).map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.title}</b><small>{x.category||'Ostatní'}</small></div><strong className={x.type==='income'?'green':'red'}>{Number(x.amount)<0?'−':'+'}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('transaction')}}>✎</button><button className="delete-icon" onClick={()=>remove('transactions',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setForm({date:new Date().toISOString().slice(0,10),type:activeTile==='otherExpenses'?'expense':'income',group:activeTile});setModal('transaction');setActiveTile('')}}><Plus size={16}/> Přidat položku</button></>}
     </div></div>}
     {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{editingId ? 'Upravit položku' : modal === 'transaction' ? 'Nový finanční pohyb' : modal === 'property' ? 'Nová nemovitost' : modal === 'loan' ? 'Nový úvěr' : 'Nová investice'}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
@@ -349,7 +373,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
     timerRef.current = null;
     if (heldRef.current && accumulatedRef.current !== 0) {
       const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 8) * 100);
-      onCommit(isExpense ? -value : value);
+      onCommit(accumulatedRef.current > 0 ? value : -value);
     }
     heldRef.current = false;
     setHeld(false);
@@ -367,7 +391,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
     <p>Podrž kolečko a otáčej prstem. Rozsvěcí se celý obvod podle otočení. {isExpense ? 'Výdaj se vždy odečte.' : 'Příjem se vždy přičte.'}</p>
     <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label='Podrž a otáčej pro změnu částky'>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/><circle className='rotary-lit-arc' cx='50' cy='50' r='42' fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round' strokeDasharray={litLength+' '+(circumference-litLength)} transform={'rotate('+(rotation-90)+' 50 50)'}/></svg>
-      <strong>{amount===0?'0 Kč':(isExpense?'−':'+')+money(amount)}</strong>
+      <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
       <small>{held?'Otáčej…':'Podrž a otáčej'}</small>
     </button>
     <small className='rotary-hint'>Každých 8° změní částku o 100 Kč. Uvolněním uložíš změnu.</small>
@@ -377,7 +401,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
 function Stat({ label, value, icon: Icon, note }) { return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={18}/></div><b>{value}</b><small>{note}</small></div>; }
 function Field({ label, name, type='text', form, setForm, required=false }) { return <label>{label}<input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/></label>; }
 function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
-function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || 'Ostatní'} · {x.date || 'Bez data'}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{x.type === 'income' ? '+' : '−'}{money(x.amount)}</strong><button className="delete-icon" title="Smazat" onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text="Zatím tu nejsou žádné pohyby. Přidej první záznam."/>; }
+function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || 'Ostatní'} · {x.date || 'Bez data'}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{Number(x.amount)<0?'−':(x.type === 'income' ? '+' : '−')}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Smazat" onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text="Zatím tu nejsou žádné pohyby. Přidej první záznam."/>; }
 
 
 export default function App() {
@@ -398,12 +422,8 @@ export default function App() {
       if (!mounted) return;
       if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
       // SAFARIO always starts signed out. A user must authenticate after every app launch.
-      if (data?.session) {
-        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
-        if (signOutError) setAuthError('Předchozí relaci se nepodařilo bezpečně ukončit. Zkus aplikaci znovu spustit.');
-      }
       if (!mounted) return;
-      setSession(null);
+      setSession(data?.session || null);
       setAuthLoading(false);
     }).catch(() => { if (mounted) { setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
