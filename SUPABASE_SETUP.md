@@ -1,21 +1,21 @@
-# SAFARIO – cloud sync setup
+# SAFARIO – Supabase cloud connection
 
-The cloud database schema is in `supabase/schema.sql`.
+The app is being prepared to use Supabase Auth and the per-user `public.safario_data` row.
 
-## Supabase project setup
+## Required one-time setup
 
-1. Create a Supabase project in your own account.
-2. Open **SQL Editor** in the Supabase dashboard.
-3. Open `supabase/schema.sql` from this repository, copy its full contents, paste into SQL Editor, and run it.
-4. Open **Project Settings → API** (or **Data API**) and copy:
-   - Project URL
-   - Publishable key (or legacy anon/public key)
-5. Do not share or put the `service_role` / secret key in the app. It bypasses row-level security.
+1. Create a Supabase project in the owner's account.
+2. Run `supabase/schema.sql` in Supabase SQL Editor.
+3. Copy the Project URL and publishable key (legacy anon/public key is also supported).
+4. Add these GitHub Actions repository secrets:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. Use the same values as build environment variables for local builds.
 
-## Security model
+Never use the `service_role` key in a browser/mobile app and never commit real credentials.
 
-The `public.safario_data` table stores one JSON document per authenticated user. Row Level Security is enabled and policies restrict reads and writes to the row whose `user_id` equals `auth.uid()`.
+## Data migration
 
-## Important migration note
+Existing app data is stored locally. Export a SAFARIO backup from every device before migration. On a user's first login, their local data can be uploaded to their cloud row. If a cloud row already exists, it should be loaded rather than overwritten. RLS in `supabase/schema.sql` restricts each account to its own row.
 
-Existing SAFARIO data is currently stored locally in each browser/device. Do not uninstall the Android app or clear browser data before exporting a SAFARIO backup. The cloud sync integration must import local data into the signed-in user's cloud row before replacing local state.
+Cloud sync is not active until a Supabase project is created, the schema is run, and the two public configuration values are added to the build environment.
