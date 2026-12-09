@@ -352,16 +352,15 @@ function RotaryAdjust({ label, mode, onCommit }) {
     setAmount(0);
     setAngle(-90);
   };
-  const radius = 72;
-  const radians = angle * Math.PI / 180;
-  const dotX = 50 + Math.cos(radians) * radius;
-  const dotY = 50 + Math.sin(radians) * radius;
+  const circumference = 2 * Math.PI * 42;
+  const sweep = Math.min(359.9, Math.abs(accumulatedRef.current));
+  const litLength = circumference * sweep / 360;
+  const rotation = angle - (accumulatedRef.current >= 0 ? sweep : -sweep);
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>Podrž kolečko a pohybuj prstem po obvodu. {isExpense ? 'Výdaj se vždy odečte.' : 'Příjem se vždy přičte.'}</p>
+    <p>Podrž kolečko a otáčej prstem. Rozsvěcí se celý obvod podle otočení. {isExpense ? 'Výdaj se vždy odečte.' : 'Příjem se vždy přičte.'}</p>
     <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label='Podrž a otáčej pro změnu částky'>
-      <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/></svg>
-      <span className='rotary-dot' style={{left:dotX+'%',top:dotY+'%'}}/>
+      <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/><circle className='rotary-lit-arc' cx='50' cy='50' r='42' fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round' strokeDasharray={litLength+' '+(circumference-litLength)} transform={'rotate('+(rotation-90)+' 50 50)'}/></svg>
       <strong>{amount===0?'0 Kč':(isExpense?'−':'+')+money(amount)}</strong>
       <small>{held?'Otáčej…':'Podrž a otáčej'}</small>
     </button>
@@ -389,10 +388,16 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return; }
     let mounted = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    supabase.auth.getSession().then(async ({ data, error }) => {
       if (!mounted) return;
       if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
-      setSession(data?.session || null);
+      // SAFARIO always starts signed out. A user must authenticate after every app launch.
+      if (data?.session) {
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) setAuthError('Předchozí relaci se nepodařilo bezpečně ukončit. Zkus aplikaci znovu spustit.');
+      }
+      if (!mounted) return;
+      setSession(null);
       setAuthLoading(false);
     }).catch(() => { if (mounted) { setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
