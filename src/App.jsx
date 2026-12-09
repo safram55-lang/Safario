@@ -67,6 +67,7 @@ function Dashboard({ user, onSignOut }) {
   const [data, setData] = useState(loadData);
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Připojuji cloud…');
+  const [locked, setLocked] = useState(true);
   useEffect(() => {
     if (locked) return;
     if (!supabase) {
@@ -119,7 +120,6 @@ function Dashboard({ user, onSignOut }) {
   const [pinValue, setPinValue] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
-  const [locked, setLocked] = useState(true);
   const [unlockValue, setUnlockValue] = useState('');
   const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs');
   const [biometryAvailable, setBiometryAvailable] = useState(false);
