@@ -1,0 +1,10 @@
+{
+  "name": "SAFARIO",
+  "short_name": "SAFARIO",
+  "lang": "cs",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "description": "Osobní finance a majetek pod kontrolou."
+}
