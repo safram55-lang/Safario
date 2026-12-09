@@ -123,7 +123,7 @@ function Dashboard({ user, onSignOut }) {
   const [pinValue, setPinValue] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(() => Boolean(localStorage.getItem('safario-pin-hash')));
   const [unlockValue, setUnlockValue] = useState('');
   const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs');
   const [biometryAvailable, setBiometryAvailable] = useState(false);
@@ -180,6 +180,8 @@ function Dashboard({ user, onSignOut }) {
       if (error?.code !== 'userCancel') setPinError('Biometrické ověření se nepodařilo. Použij PIN.');
     }
   };
+  useEffect(() => { if (locked && biometryEnabled && biometryAvailable) unlockWithBiometry(); }, [locked, biometryEnabled, biometryAvailable]);
+
   const hashPin = async (value) => {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
     return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, '0')).join('');
