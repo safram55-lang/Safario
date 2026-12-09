@@ -24,6 +24,14 @@ const initial = {
   investments: []
 };
 
+function BrandSymbol({ size = 28 }) {
+  return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <path d="M24 3.5 43 14.3v19.4L24 44.5 5 33.7V14.3L24 3.5Z" stroke="currentColor" strokeWidth="1.7" opacity=".8"/>
+    <path d="M30.8 13.5H22c-5.2 0-8.3 2.8-8.3 7 0 3.6 2.4 5.7 7.3 6.7l7 1.5c2.4.5 3.5 1.3 3.5 2.7 0 1.8-1.6 2.8-4.4 2.8H15.8" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="m27.5 8.8 7 4.1-7 4.1" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity=".8"/>
+  </svg>;
+}
+
 function normalizeRotaryData(data) {
   return { ...data, transactions: (data.transactions || []).map(x => {
     if (x.category !== 'Otočné kolečko') return x;
@@ -188,19 +196,19 @@ function Dashboard({ user, onSignOut }) {
   };
   const remove = (collection, id) => save({ ...data, [collection]: data[collection].filter(x => x.id !== id) });
 
-  if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'>S</div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj šestimístný PIN.</p>
+  if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'><BrandSymbol size={32}/></div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj šestimístný PIN.</p>
     <input autoFocus inputMode='numeric' maxLength='6' type='password' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>
     <button className='primary' onClick={unlockWithPin}>Odemknout</button>{pinError&&<small>{pinError}</small>}</div></div>;
   return <div className="app-shell">
     <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><div className="brand-mark">S</div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><BrandSymbol size={27}/></div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <div className="nav-label">HLAVNÍ MENU</div>
       {nav.map(([label, Icon]) => <button key={label} className={'nav-item ' + (page === label ? 'active' : '')} onClick={() => { setPage(label); setMenuOpen(false); }}><Icon size={18}/>{label}</button>)}
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div><div className="privacy">Data jsou uložena pouze v tomto zařízení.</div></div>
     </aside>
     <main className="main">
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div><span className="eyebrow">OSOBNÍ FINANCE</span><h1>{page}</h1></div><div className="top-actions"><span className="status-dot"></span><span>{cloudStatus}</span><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
-      {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol">S</div></section>
+      {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol"><BrandSymbol size={150}/></div></section>
         <section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM ZE ZAMĚSTNÁNÍ</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Příjem ze zaměstnání – klikni pro detail</small></button>
@@ -316,13 +324,23 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   useEffect(() => { const timer = window.setTimeout(() => setIntroDone(true), 1100); return () => window.clearTimeout(timer); }, []);
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return; }
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
-    return () => listener.subscription.unsubscribe();
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
+      setSession(data?.session || null);
+      setAuthLoading(false);
+    }).catch(() => { if (mounted) { setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession || null);
+      setAuthLoading(false);
+    });
+    return () => { mounted = false; listener.subscription.unsubscribe(); };
   }, []);
   const submitAuth = async (event) => {
     event.preventDefault(); setBusy(true); setAuthError('');
@@ -335,8 +353,18 @@ export default function App() {
     } catch (error) { setAuthError(error?.message || 'Přihlášení se nepodařilo. Zkus to znovu.'); }
     finally { setBusy(false); }
   };
+  const resetPassword = async () => {
+    if (!email.trim()) { setAuthError('Nejdřív zadej svůj e-mail.'); return; }
+    setBusy(true); setAuthError(''); setResetSent(false);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      if (error) throw error;
+      setResetSent(true);
+    } catch (error) { setAuthError(error?.message || 'E-mail pro obnovu hesla se nepodařilo odeslat.'); }
+    finally { setBusy(false); }
+  };
   if (!introDone || (supabase && authLoading)) return <div className='safario-splash'><div className='splash-orbit'><div className='splash-logo'>S</div><span></span><i></i></div><div className='splash-name'>SAFARIO</div><div className='splash-caption'>FINANCE & ASSETS</div><div className='splash-progress'><i /></div><small>Načítám tvoje finance…</small></div>;
   if (!supabase) return <Dashboard user={{ id: 'local-only' }} onSignOut={() => {}} />;
-  if (session?.user) return <Dashboard user={session.user} onSignOut={() => supabase.auth.signOut()} />;
-  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div style={{color:'#e4c27e',fontWeight:900,letterSpacing:3,fontSize:22}}>SAFARIO</div><h2 style={{marginBottom:6}}>{authMode==='login'?'Přihlášení':'Vytvořit účet'}</h2><p style={{color:'#9aa9bd',fontSize:13}}>Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.</p><label style={{display:'block',marginTop:20,fontSize:12}}>E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label><label style={{display:'block',marginTop:14,fontSize:12}}>Heslo<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?'Pracuji…':authMode==='login'?'Přihlásit se':'Vytvořit účet'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?'Ještě nemám účet – registrace':'Už mám účet – přihlásit'}</button></form></div>;
+  if (session?.user) return <Dashboard user={session.user} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) throw error; }} />;
+  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div className="auth-brand"><span className="auth-brand-icon"><BrandSymbol size={40}/></span><span><b>SAFARIO</b><small>FINANCE & ASSETS</small></span></div><h2 style={{marginBottom:6}}>{authMode==='login'?'Přihlášení':'Vytvořit účet'}</h2><p style={{color:'#9aa9bd',fontSize:13}}>Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.</p><label style={{display:'block',marginTop:20,fontSize:12}}>E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label><label style={{display:'block',marginTop:14,fontSize:12}}>Heslo<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}{resetSent&&<p style={{color:'#70d0a5',fontSize:12}}>Odkaz pro obnovu hesla jsme odeslali na zadaný e-mail.</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?'Pracuji…':authMode==='login'?'Přihlásit se':'Vytvořit účet'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?'Ještě nemám účet – registrace':'Už mám účet – přihlásit'}</button>{authMode==='login'&&<button type="button" disabled={busy} onClick={resetPassword} style={{width:'100%',marginTop:8,padding:9,border:0,background:'transparent',color:'#9aa9bd',fontSize:12}}>Zapomněl jsem heslo</button>}</form></div>;
 }
