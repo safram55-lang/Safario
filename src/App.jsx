@@ -264,7 +264,7 @@ function Dashboard({ user, onSignOut }) {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="top-actions"><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><h1 className="topbar-title">Přehled majetku</h1><div className="top-actions"><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM ZE ZAMĚSTNÁNÍ</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Příjem ze zaměstnání – klikni pro detail</small></button>
@@ -393,7 +393,7 @@ export default function App() {
       if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
       // SAFARIO always starts signed out. A user must authenticate after every app launch.
       if (data?.session) {
-        const { error: signOutError } = await supabase.auth.signOut();
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
         if (signOutError) setAuthError('Předchozí relaci se nepodařilo bezpečně ukončit. Zkus aplikaci znovu spustit.');
       }
       if (!mounted) return;
