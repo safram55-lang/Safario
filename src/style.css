@@ -127,6 +127,6 @@
 .auth-brand-icon{overflow:hidden}
 .auth-brand-icon img{width:100%;height:100%;object-fit:cover}
 
-.pin-language{align-self:flex-end;background:#0c1726;color:#f4f0e8;border:1px solid #43536a;border-radius:8px;padding:7px 10px;font-size:11px;margin:-8px -4px 0 0}
+.pin-language{appearance:none;-webkit-appearance:none;align-self:flex-end;min-width:112px;background:linear-gradient(135deg,#f3d58b,#c99743);color:#152033;border:1px solid #e8c77d;border-radius:9px;padding:9px 30px 9px 12px;font-size:11px;font-weight:800;letter-spacing:.2px;margin:-8px -4px 0 0;box-shadow:0 5px 16px #0003;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#26364b 50%),linear-gradient(135deg,#26364b 50%,transparent 50%),linear-gradient(135deg,#f3d58b,#c99743);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%,0 0;background-size:5px 5px,5px 5px,100% 100%;background-repeat:no-repeat}.pin-language:focus-visible{outline:2px solid #ffe7a0;outline-offset:3px}.pin-language option{background:#142236;color:#f4f0e8}
 
 @media(max-width:370px){.top-actions{display:flex;flex-shrink:0}.top-actions .secondary{padding:7px 8px;font-size:9px}.topbar-heading{flex:1;min-width:0}.topbar-title{max-width:170px;white-space:normal}}
