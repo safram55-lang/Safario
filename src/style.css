@@ -697,3 +697,31 @@ form:has(.auth-header){
 @media(max-width:700px){
   .topbar-heading{max-width:calc(100% - 118px)}
 }
+
+
+/* SAFARIO launch sequence: richer motion, orbiting sparks and a living logo */
+.startup-scene:before{
+  animation:startup-orbit-breathe 2.4s ease-in-out infinite, startup-orbit-turn 22s linear infinite !important;
+  box-shadow:0 0 58px rgba(205,156,76,.12),inset 0 0 52px rgba(205,156,76,.07);
+}
+.startup-scene:after{animation:startup-orbit-turn 5.8s linear infinite reverse !important;opacity:.95}
+.startup-scene .splash-full-logo{
+  animation:startup-logo-reveal 1.05s cubic-bezier(.2,.8,.2,1) both, startup-logo-float 3.4s 1.05s ease-in-out infinite !important;
+}
+.startup-particles{position:absolute;inset:8% 4%;pointer-events:none;z-index:0}
+.startup-particles i{position:absolute;width:5px;height:5px;border-radius:50%;background:#f1d18c;box-shadow:0 0 14px 3px rgba(241,209,140,.42);animation:startup-spark-drift 3.8s ease-in-out infinite}
+.startup-particles i:nth-child(1){left:12%;top:26%;animation-delay:-.4s}
+.startup-particles i:nth-child(2){right:13%;top:32%;width:4px;height:4px;animation-delay:-1.3s}
+.startup-particles i:nth-child(3){left:19%;top:66%;width:3px;height:3px;animation-delay:-2.1s}
+.startup-particles i:nth-child(4){right:18%;top:69%;animation-delay:-.9s}
+.startup-particles i:nth-child(5){left:50%;top:13%;width:3px;height:3px;animation-delay:-2.8s}
+.startup-particles i:nth-child(6){right:31%;bottom:8%;width:4px;height:4px;animation-delay:-1.8s}
+.startup-progress{height:4px;box-shadow:0 0 18px rgba(228,184,102,.14),inset 0 1px 2px rgba(0,0,0,.28)}
+.startup-progress span{animation:startup-progress-left-right 1.65s cubic-bezier(.22,.72,.24,1) infinite, startup-progress-shimmer 1.2s linear infinite !important}
+.startup-status{text-shadow:0 0 18px rgba(231,212,174,.22)}
+@keyframes startup-logo-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.012)}}
+@keyframes startup-spark-drift{0%,100%{transform:translate3d(0,0,0) scale(.65);opacity:.28}50%{transform:translate3d(9px,-15px,0) scale(1.25);opacity:1}}
+@keyframes startup-progress-shimmer{to{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){
+  .startup-scene:before,.startup-scene:after,.startup-scene .splash-full-logo,.startup-particles i{animation:none!important}
+}
