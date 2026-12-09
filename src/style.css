@@ -67,3 +67,15 @@
 @keyframes splash-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes splash-progress{0%{transform:translateX(-110%)}100%{transform:translateX(340%)}}
 @keyframes splash-fade-in{from{opacity:0}to{opacity:1}}
+
+/* Refined SAFARIO monogram and auth experience */
+.brand-mark{display:grid;place-items:center;background:linear-gradient(145deg,#1d3046,#0e1928);color:#e5c27d;border:1px solid #b99a5c66;border-radius:13px;box-shadow:0 7px 22px #0004,inset 0 1px #ffffff12}
+.brand-mark svg{display:block;filter:drop-shadow(0 0 7px #d9bb7b35)}
+.welcome-symbol{display:grid;place-items:center;width:158px;height:158px;border:1px solid #d9bd7a20;border-radius:36px;background:linear-gradient(145deg,#d9bd7a0d,#ffffff03);color:#d9bd7a55;transform:rotate(0deg)}
+.welcome-symbol svg{filter:drop-shadow(0 0 24px #d9bd7a24)}
+.splash-logo{display:grid;place-items:center;color:#e8c987;font-size:0;letter-spacing:0}
+.splash-logo svg{filter:drop-shadow(0 0 15px #e8c98766)}
+.auth-brand{display:flex;align-items:center;gap:13px;color:#e8c987;margin-bottom:22px}
+.auth-brand-icon{width:58px;height:58px;border:1px solid #d9bb7b66;border-radius:17px;background:linear-gradient(145deg,#263c54,#101c2c);display:grid;place-items:center;box-shadow:0 10px 28px #0004}
+.auth-brand b{display:block;font:800 22px Manrope;letter-spacing:3px;color:#f4e7c9}
+.auth-brand small{display:block;font-size:9px;letter-spacing:2.5px;color:#8798ac;margin-top:4px}
