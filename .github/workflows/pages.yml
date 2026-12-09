@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Verify Supabase configuration
+        run: test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY"
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
