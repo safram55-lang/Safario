@@ -229,7 +229,7 @@ function Dashboard({ user, onSignOut }) {
       {data.transactions.filter(x=>x.group===activeTile).map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.title}</b><small>{x.category||'Ostatní'}</small></div><strong className={x.type==='income'?'green':'red'}>{Number(x.amount)<0?'−':'+'}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('transaction')}}>✎</button><button className="delete-icon" onClick={()=>remove('transactions',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setForm({date:new Date().toISOString().slice(0,10),type:activeTile==='otherExpenses'?'expense':'income',group:activeTile});setModal('transaction');setActiveTile('')}}><Plus size={16}/> Přidat položku</button></>}
     </div></div>}
     {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{editingId ? 'Upravit položku' : modal === 'transaction' ? 'Nový finanční pohyb' : modal === 'property' ? 'Nová nemovitost' : modal === 'loan' ? 'Nový úvěr' : 'Nová investice'}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
-      {modal === 'transaction' && <><Field label="Název" name="title" form={form} setForm={setForm} required/><Field label="Částka (Kč)" name="amount" type="number" form={form} setForm={setForm} required/><label>Typ<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value})}><option value="income">Příjem</option><option value="expense">Výdaj</option></select></label><Field label="Kategorie" name="category" form={form} setForm={setForm}/><Field label="Datum" name="date" type="date" form={form} setForm={setForm}/></>}
+      {modal === 'transaction' && <><Field label="Název" name="title" form={form} setForm={setForm} required/><Field label="Částka (Kč)" name="amount" type="number" form={form} setForm={setForm} required/><label>Typ<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value})}><option value="income">Příjem</option><option value="expense">Výdaj</option></select></label><Field label={form.type === "income" ? "Zaměstnavatel / zdroj příjmu" : "Kategorie výdaje"} name="category" form={form} setForm={setForm}/><Field label="Datum" name="date" type="date" form={form} setForm={setForm}/></>}
       {modal === 'property' && <><Field label="Název nemovitosti" name="name" form={form} setForm={setForm} required/><Field label="Odhadovaná hodnota (Kč)" name="value" type="number" form={form} setForm={setForm}/><Field label="Nájem za měsíc (Kč)" name="rent" type="number" form={form} setForm={setForm}/><Field label="Dluh k nemovitosti (Kč)" name="debt" type="number" form={form} setForm={setForm}/></>}
       {modal === 'loan' && <><Field label="Název úvěru" name="name" form={form} setForm={setForm} required/><Field label="Zbývající dluh (Kč)" name="balance" type="number" form={form} setForm={setForm}/><Field label="Měsíční splátka (Kč)" name="payment" type="number" form={form} setForm={setForm}/></>}
       {modal === 'investment' && <><Field label="Název investice / účtu" name="name" form={form} setForm={setForm} required/><Field label="Aktuální hodnota (Kč)" name="value" type="number" form={form} setForm={setForm}/></>}
@@ -324,12 +324,14 @@ export default function App() {
   }, []);
   const submitAuth = async (event) => {
     event.preventDefault(); setBusy(true); setAuthError('');
-    const result = authMode === 'login'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
-    setBusy(false);
-    if (result.error) setAuthError(result.error.message);
-    else if (authMode === 'signup' && !result.data.session) setAuthError('Účet je vytvořen. Potvrď e-mail a potom se přihlas.');
+    try {
+      const result = authMode === 'login'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password });
+      if (result.error) setAuthError(result.error.message);
+      else if (authMode === 'signup' && !result.data.session) setAuthError('Účet je vytvořen. Potvrď e-mail a potom se přihlas.');
+    } catch (error) { setAuthError(error?.message || 'Přihlášení se nepodařilo. Zkus to znovu.'); }
+    finally { setBusy(false); }
   };
   if (!supabase) return <Dashboard user={{ id: 'local-only' }} onSignOut={() => {}} />;
   if (authLoading) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#0b1421',color:'#f4f0e8'}}>Načítám SAFARIO…</div>;
