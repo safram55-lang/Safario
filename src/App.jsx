@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from './lib/supabase.js';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark } from 'lucide-react';
 
 const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
@@ -48,8 +49,44 @@ function loadData() {
   } catch { return initial; }
 }
 
-export default function App() {
+function Dashboard({ user, onSignOut }) {
   const [data, setData] = useState(loadData);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState('Připojuji cloud…');
+  useEffect(() => {
+    let active = true;
+    let channel;
+    const connect = async () => {
+      const localData = loadData();
+      const { data: row, error } = await supabase.from('safario_data').select('data').eq('user_id', user.id).maybeSingle();
+      if (!active) return;
+      if (error) {
+        setCloudStatus('Chyba cloudu – data zůstávají v zařízení');
+        setCloudReady(true);
+        return;
+      }
+      if (row?.data) {
+        setData(row.data);
+        localStorage.setItem('safario-data', JSON.stringify(row.data));
+      } else {
+        const { error: saveError } = await supabase.from('safario_data').upsert({ user_id: user.id, data: localData });
+        if (saveError) setCloudStatus('Cloud zatím není dostupný');
+        else setCloudStatus('Data nahrána do cloudu');
+      }
+      if (!active) return;
+      setCloudReady(true);
+      channel = supabase.channel('safario-sync-' + user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'safario_data', filter: 'user_id=eq.' + user.id }, payload => {
+        if (payload.new?.data) {
+          setData(payload.new.data);
+          localStorage.setItem('safario-data', JSON.stringify(payload.new.data));
+          setCloudStatus('Synchronizováno');
+        }
+      }).subscribe();
+      setCloudStatus('Synchronizováno');
+    };
+    connect();
+    return () => { active = false; if (channel) supabase.removeChannel(channel); };
+  }, [user.id]);
   const [page, setPage] = useState('Přehled');
   const [menuOpen, setMenuOpen] = useState(false);
   const [modal, setModal] = useState('');
@@ -83,7 +120,14 @@ export default function App() {
   };
   const exportBackup = () => { const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString(), app: 'SAFARIO' }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `safario-zaloha-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); };
   const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments }); alert('Záloha byla obnovena.'); } catch { alert('Soubor není platná záloha SAFARIO.'); } }; reader.readAsText(file); };
-  const save = (next) => { setData(next); localStorage.setItem('safario-data', JSON.stringify(next)); };
+  const save = async (next) => {
+    setData(next);
+    localStorage.setItem('safario-data', JSON.stringify(next));
+    if (cloudReady) {
+      const { error } = await supabase.from('safario_data').upsert({ user_id: user.id, data: next });
+      setCloudStatus(error ? 'Chyba synchronizace – lokální záloha zachována' : 'Synchronizováno');
+    }
+  };
   const totals = useMemo(() => {
     const income = data.transactions.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
     const expense = data.transactions.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
@@ -116,7 +160,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div><div className="privacy">Data jsou uložena pouze v tomto zařízení.</div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div><span className="eyebrow">OSOBNÍ FINANCE</span><h1>{page}</h1></div><div className="top-actions"><span className="status-dot"></span><span>Lokální režim</span></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div><span className="eyebrow">OSOBNÍ FINANCE</span><h1>{page}</h1></div><div className="top-actions"><span className="status-dot"></span><span>{cloudStatus}</span><button className="secondary" onClick={onSignOut}>Odhlásit</button></div></header>
       {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol">S</div></section>
         <section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
@@ -158,3 +202,33 @@ function Stat({ label, value, icon: Icon, note }) { return <div className="stat-
 function Field({ label, name, type='text', form, setForm, required=false }) { return <label>{label}<input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/></label>; }
 function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
 function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || 'Ostatní'} · {x.date || 'Bez data'}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{x.type === 'income' ? '+' : '−'}{money(x.amount)}</strong><button className="delete-icon" title="Smazat" onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text="Zatím tu nejsou žádné pohyby. Přidej první záznam."/>; }
+
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authMode, setAuthMode] = useState('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!supabase) { setAuthLoading(false); return; }
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthLoading(false); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+  const submitAuth = async (event) => {
+    event.preventDefault(); setBusy(true); setAuthError('');
+    const result = authMode === 'login'
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password });
+    setBusy(false);
+    if (result.error) setAuthError(result.error.message);
+    else if (authMode === 'signup' && !result.data.session) setAuthError('Účet je vytvořen. Potvrď e-mail a potom se přihlas.');
+  };
+  if (!supabase) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#0b1421',color:'#f4f0e8',padding:24,textAlign:'center'}}><div><h1>SAFARIO – cloud není nakonfigurován</h1><p>Ještě je potřeba nastavit Project URL a Publishable key v konfiguraci sestavení.</p></div></div>;
+  if (authLoading) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#0b1421',color:'#f4f0e8'}}>Načítám SAFARIO…</div>;
+  if (session?.user) return <Dashboard user={session.user} onSignOut={() => supabase.auth.signOut()} />;
+  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div style={{color:'#e4c27e',fontWeight:900,letterSpacing:3,fontSize:22}}>SAFARIO</div><h2 style={{marginBottom:6}}>{authMode==='login'?'Přihlášení':'Vytvořit účet'}</h2><p style={{color:'#9aa9bd',fontSize:13}}>Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.</p><label style={{display:'block',marginTop:20,fontSize:12}}>E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label><label style={{display:'block',marginTop:14,fontSize:12}}>Heslo<input required minLength={8} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?'Pracuji…':authMode==='login'?'Přihlásit se':'Vytvořit účet'}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?'Ještě nemám účet – registrace':'Už mám účet – přihlásit'}</button></form></div>;
+}
