@@ -1,0 +1,6 @@
+{
+  "appId": "cz.safrafilm.safario",
+  "appName": "SAFARIO",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
