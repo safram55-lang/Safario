@@ -79,3 +79,16 @@
 .auth-brand-icon{width:58px;height:58px;border:1px solid #d9bb7b66;border-radius:17px;background:linear-gradient(145deg,#263c54,#101c2c);display:grid;place-items:center;box-shadow:0 10px 28px #0004}
 .auth-brand b{display:block;font:800 22px Manrope;letter-spacing:3px;color:#f4e7c9}
 .auth-brand small{display:block;font-size:9px;letter-spacing:2.5px;color:#8798ac;margin-top:4px}
+
+/* SAFARIO new prominent gold brand and clean slogan header */
+.top-brandline{display:flex;align-items:center;min-width:0}
+.top-brandline h1{font:800 clamp(18px,2.4vw,25px)/1.2 Manrope;margin:0;color:#f1e4c5;letter-spacing:-.4px}
+.brand-mark{width:44px;height:44px;border:1px solid #d5ae5d;border-radius:12px;display:grid;place-items:center;color:#e8bc5c;background:linear-gradient(145deg,#17263b,#0b1421);box-shadow:0 0 24px #d9a83b30}
+.brand-mark svg{width:35px;height:35px;filter:drop-shadow(0 0 7px #e6b94f55)}
+.splash-logo svg{width:66px;height:66px;filter:drop-shadow(0 0 16px #f0c65d88)}
+.rotary-knob{position:relative;isolation:isolate;overflow:visible}
+.rotary-track{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rotary-dot{position:absolute;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4c4,#e5b94f 55%,#a56d17);border:2px solid #fff0bd;box-shadow:0 0 0 5px #e7bd5a25,0 0 18px #f5ca62;transform:translate(-50%,-50%);z-index:2;pointer-events:none;transition:left .035s linear,top .035s linear}
+.rotary-knob.held .rotary-dot{width:18px;height:18px;box-shadow:0 0 0 7px #e7bd5a35,0 0 25px #f5ca62}
+.rotary-knob strong,.rotary-knob small{position:relative;z-index:3;pointer-events:none}
+@media(max-width:700px){.topbar{gap:9px}.top-brandline h1{font-size:17px;max-width:210px}.top-actions{gap:5px}}
