@@ -6,7 +6,9 @@
 /* Mobile safe areas and bottom navigation refinement */
 .mobile-nav{display:none}
 @media(max-width:700px){
-  .main{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  /* Keep the header and overview safely below the Android status bar/notch. */
+  .main{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .topbar{scroll-margin-top:env(safe-area-inset-top)}
   .topbar{height:78px}
   .mobile-nav{position:fixed;z-index:8;left:10px;right:10px;bottom:max(9px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:8px 5px;background:rgba(13,23,37,.96);border:1px solid #334157;border-radius:16px;box-shadow:0 12px 40px #0009;backdrop-filter:blur(16px)}
   .mobile-nav button{min-width:0;border:0;border-radius:10px;background:transparent;color:#8998ac;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;font-size:9px}
