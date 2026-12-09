@@ -130,3 +130,18 @@
 .pin-language{appearance:none;-webkit-appearance:none;align-self:flex-end;min-width:112px;background:linear-gradient(135deg,#f3d58b,#c99743);color:#152033;border:1px solid #e8c77d;border-radius:9px;padding:9px 30px 9px 12px;font-size:11px;font-weight:800;letter-spacing:.2px;margin:-8px -4px 0 0;box-shadow:0 5px 16px #0003;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#26364b 50%),linear-gradient(135deg,#26364b 50%,transparent 50%),linear-gradient(135deg,#f3d58b,#c99743);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%,0 0;background-size:5px 5px,5px 5px,100% 100%;background-repeat:no-repeat}.pin-language:focus-visible{outline:2px solid #ffe7a0;outline-offset:3px}.pin-language option{background:#142236;color:#f4f0e8}
 
 @media(max-width:370px){.top-actions{display:flex;flex-shrink:0}.top-actions .secondary{padding:7px 8px;font-size:9px}.topbar-heading{flex:1;min-width:0}.topbar-title{max-width:170px;white-space:normal}}
+
+
+/* Premium SAFARIO brand lockup for login and startup */
+.splash-full-logo{position:relative;z-index:1;width:min(88vw,520px);aspect-ratio:1/1;display:grid;place-items:center;filter:drop-shadow(0 18px 42px #0009);animation:splash-rise .7s ease-out both}
+.splash-full-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.safario-splash:before,.safario-splash:after{width:360px;height:360px;opacity:.35}
+.pin-lock-logo{width:min(100%,320px);height:auto;aspect-ratio:1/1;margin:0 auto 4px;border:0;border-radius:0;overflow:visible;box-shadow:none;background:transparent}
+.pin-lock-logo img{width:100%;height:100%;object-fit:contain}
+.pin-lock-brand{display:none}
+.auth-brand-icon{width:48px;height:48px;border-radius:12px;background:#0d1725;border:1px solid #b99a5c66;box-shadow:0 0 18px #d4b16a22}
+.brand-mark{overflow:hidden}
+.brand-mark img{width:100%;height:100%;object-fit:contain}
+.rotary-track{overflow:visible}
+.rotary-knob:not(.held) .rotary-track path{filter:none}
+.rotary-knob:not(.held) .rotary-track circle:first-child{opacity:.42}
