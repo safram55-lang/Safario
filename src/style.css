@@ -127,3 +127,5 @@
 .auth-brand-icon img{width:100%;height:100%;object-fit:cover}
 
 .pin-language{align-self:flex-end;background:#0c1726;color:#f4f0e8;border:1px solid #43536a;border-radius:8px;padding:7px 10px;font-size:11px;margin:-8px -4px 0 0}
+
+@media(max-width:370px){.top-actions{display:flex;flex-shrink:0}.top-actions .secondary{padding:7px 8px;font-size:9px}.topbar-heading{flex:1;min-width:0}.topbar-title{max-width:170px;white-space:normal}}
