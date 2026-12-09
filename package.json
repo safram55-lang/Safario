@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "predev": "node scripts/prepare-brand-assets.mjs",
+    "prebuild": "node scripts/prepare-brand-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
