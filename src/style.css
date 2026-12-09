@@ -668,3 +668,32 @@ form:has(.auth-header){
 @media(max-width:700px){
   .topbar-brand img{width:27px;height:27px;flex-basis:27px}
 }
+
+
+/* SAFARIO: left-to-right startup loading and centered main title */
+.startup-progress span{
+  width:100%;
+  background-size:100% 100%;
+  transform:scaleX(0);
+  transform-origin:left center;
+  animation:startup-progress-left-right 1.8s cubic-bezier(.22,.72,.24,1) infinite;
+}
+@keyframes startup-progress-left-right{
+  0%{transform:scaleX(0);opacity:.7}
+  82%{transform:scaleX(1);opacity:1}
+  100%{transform:scaleX(1);opacity:1}
+}
+.topbar{position:relative}
+.topbar-heading{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  align-items:center;
+  text-align:center;
+  width:max-content;
+  max-width:calc(100% - 180px);
+}
+.topbar-title{text-align:center}
+@media(max-width:700px){
+  .topbar-heading{max-width:calc(100% - 118px)}
+}
