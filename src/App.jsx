@@ -331,7 +331,7 @@ function Dashboard({ user, onSignOut }) {
     {activeTile && <div className="modal-backdrop" onClick={() => setActiveTile('')}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{({mortgages:tr('Hypotéky','Mortgages'),work:tr('Příjem ze zaměstnání','Employment income'),otherExpenses:tr('Ostatní výdaje','Other expenses'),otherIncome:tr('Ostatní příjmy','Other income')})[activeTile]}</h2><button className="icon-button" onClick={() => setActiveTile('')}><X/></button></div>
       {activeTile==='mortgages' && <><p>{tr('Pravidelné měsíční splátky hypoték. Jejich součet se odečítá od příjmu z práce.','Regular monthly mortgage payments. Their total is deducted from employment income.')}</p>{data.loans.map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.name}</b><small>{tr('Zůstatek:','Balance:')} {money(x.balance)}</small></div><strong className="red">{money(x.payment)}{tr('/měs.','/month')}</strong><button className="delete-icon" title={tr('Upravit','Edit')} onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('loan')}}>✎</button><button className="delete-icon" onClick={()=>remove('loans',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setActiveTile('');openAdd('loan')}}><Plus size={16}/> {tr('Přidat hypotéku','Add mortgage')}</button></>}
       {activeTile!=='mortgages' && <><p>{activeTile==='work'?'Příjem ze zaměstnání. Název zdroje můžeš kdykoliv upravit.':activeTile==='otherExpenses'?'Pravidelné výdaje: XTB, telefon, platby za byty a další.':'Nájmy, podnájmy, podnikání a další příjmy.'}</p>
-      <RotaryAdjust mode={activeTile} label={activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů'} onCommit={delta=>{const isExpense=activeTile==='otherExpenses';const type=isExpense?'expense':'income';const title=isExpense?'Ruční úprava výdajů':'Ruční úprava příjmů';const current=data.transactions.filter(x=>x.group===activeTile && x.type===type).reduce((sum,x)=>sum+Number(x.amount||0),0);const next=Math.max(0,current+delta);const amount=next-current;if(amount!==0)save({...data,transactions:[{id:Date.now(),title,type,amount,group:activeTile,category:'Otočné kolečko',date:new Date().toISOString().slice(0,10)},...data.transactions]});}}/>
+      <RotaryAdjust mode={activeTile} label={activeTile==='otherExpenses'?'Výdajové kolečko':'Příjmové kolečko'} onCommit={amount=>{const isExpense=activeTile==='otherExpenses';setForm({title:'',amount:String(amount),type:isExpense?'expense':'income',group:activeTile,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction');}}/>
       {data.transactions.filter(x=>x.group===activeTile).map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.title}</b><small>{x.category||tr('Ostatní','Other')}</small></div><strong className={x.type==='income'?'green':'red'}>{Number(x.amount)<0?'−':'+'}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('transaction')}}>✎</button><button className="delete-icon" onClick={()=>remove('transactions',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setForm({date:new Date().toISOString().slice(0,10),type:activeTile==='otherExpenses'?'expense':'income',group:activeTile});setModal('transaction');setActiveTile('')}}><Plus size={16}/> {tr('Přidat položku','Add item')}</button></>}
     </div></div>}
     {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{editingId ? tr('Upravit položku','Edit record') : modal === 'transaction' ? tr('Nový finanční pohyb','New transaction') : modal === 'property' ? tr('Nová nemovitost','New property') : modal === 'loan' ? tr('Nový úvěr','New loan') : tr('Nová investice','New investment')}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
@@ -353,7 +353,6 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const heldRef = useRef(false);
   const pointerIdRef = useRef(null);
   const isExpense = mode === 'otherExpenses';
-  // Zero is fixed at 12 o'clock; positive angles move clockwise.
   const angleAt = (event) => {
     const rect = knobRef.current.getBoundingClientRect();
     const radians = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
@@ -365,14 +364,13 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const start = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
-    const initialAngle = angleAt(event);
-    accumulatedRef.current = initialAngle;
-    lastAngleRef.current = initialAngle;
+    lastAngleRef.current = angleAt(event);
+    accumulatedRef.current = 0;
     pointerIdRef.current = event.pointerId;
     heldRef.current = true;
     setHeld(true);
-    setAngle(initialAngle);
-    setAmount(Math.round(Math.abs(initialAngle) / 4) * 100);
+    setAngle(0);
+    setAmount(0);
     try { knobRef.current.setPointerCapture(event.pointerId); } catch {}
   };
   const move = (event) => {
@@ -381,16 +379,18 @@ function RotaryAdjust({ label, mode, onCommit }) {
     let delta = nextAngle - lastAngleRef.current;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
-    accumulatedRef.current += delta;
+    // Both wheels are one-way: clockwise builds a value; counter-clockwise
+    // can only unwind it to zero and can never cross into the opposite sign.
+    accumulatedRef.current = Math.max(0, Math.min(360, accumulatedRef.current + delta));
     lastAngleRef.current = nextAngle;
     setAngle(accumulatedRef.current);
-    setAmount(Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
+    setAmount(Math.round(accumulatedRef.current / 4) * 100);
   };
   const finish = (event) => {
     if (event && pointerIdRef.current !== null && event.pointerId !== undefined && event.pointerId !== pointerIdRef.current) return;
-    if (heldRef.current && Math.abs(accumulatedRef.current) >= 2) {
-      const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
-      onCommit(accumulatedRef.current > 0 ? value : -value);
+    if (heldRef.current && accumulatedRef.current >= 2) {
+      const value = Math.max(100, Math.round(accumulatedRef.current / 4) * 100);
+      onCommit(value);
     }
     heldRef.current = false;
     pointerIdRef.current = null;
@@ -400,8 +400,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
     setAmount(0);
     setAngle(0);
   };
-  const sweep = Math.min(359.9, Math.abs(angle));
-  const direction = angle < 0 ? -1 : 1;
+  const sweep = Math.min(359.9, Math.max(0, angle));
   const wheelProgress = Math.min(1, sweep / 300);
   const blendColor = (from, to, amount) => {
     const a = from.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
@@ -415,18 +414,18 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const wheelGlow = blendColor('#246a9b', '#e3ad4d', wheelProgress);
   const outerTrack = blendColor('#4b91c5', '#e2b45e', wheelProgress);
   const innerTrack = blendColor('#8ab9dc', '#ffe0a0', wheelProgress);
-  const endRadians = (-90 + direction * sweep) * Math.PI / 180;
+  const endRadians = (-90 + sweep) * Math.PI / 180;
   const endX = 50 + 36 * Math.cos(endRadians);
   const endY = 50 + 36 * Math.sin(endRadians);
-  const arcPath = sweep < 0.1 ? '' : `M 50 14 A 36 36 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${endX} ${endY}`;
-  const outerRadians = (90 + direction * sweep) * Math.PI / 180;
+  const arcPath = sweep < 0.1 ? '' : `M 50 14 A 36 36 0 ${sweep > 180 ? 1 : 0} 1 ${endX} ${endY}`;
+  const outerRadians = (90 + sweep) * Math.PI / 180;
   const outerX = 50 + 46 * Math.cos(outerRadians);
   const outerY = 50 + 46 * Math.sin(outerRadians);
-  const outerArc = sweep < 0.1 ? '' : `M 50 96 A 46 46 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${outerX} ${outerY}`;
+  const outerArc = sweep < 0.1 ? '' : `M 50 96 A 46 46 0 ${sweep > 180 ? 1 : 0} 1 ${outerX} ${outerY}`;
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>{tr('Nula je nahoře. Přidrž kolečko a pohybuj myší po jeho obvodu. Zvýraznění přesně sleduje její polohu.','Zero is at the top. Hold the dial and move the pointer around its edge. The highlight follows its position exactly.')} {isExpense ? tr('Po směru hodinových ručiček přidáváš výdaje, proti směru je snižuješ.','Clockwise increases expenses; counterclockwise decreases them.') : tr('Po směru hodinových ručiček přidáváš příjmy, proti směru je snižuješ.','Clockwise increases income; counterclockwise decreases them.')}</p>
-    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} style={{borderColor:wheelBorder,background:`radial-gradient(circle at 35% 28%, ${wheelHighlight}, ${wheelShade} 68%)`,boxShadow:`inset 0 0 0 3px ${wheelInset}, 0 8px 28px #0007, 0 0 ${10 + wheelProgress * 18}px ${wheelGlow}`}} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
+    <p>{isExpense ? tr('Každé otočení přidává výdaj. Otoč zpět a vrať částku k nule.','Turn to add an expense. Rotate back to bring the amount to zero.') : tr('Každé otočení přidává příjem. Otoč zpět a vrať částku k nule.','Turn to add income. Rotate back to bring the amount to zero.')}</p>
+    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} style={{borderColor:wheelBorder,background:`radial-gradient(circle at 35% 28%, ${wheelHighlight}, ${wheelShade} 68%)`,boxShadow:`inset 0 0 0 3px ${wheelInset}, 0 8px 28px #0007, 0 0 ${10 + wheelProgress * 18}px ${wheelGlow}`}} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej kolečkem pouze do kladné hodnoty','Hold and rotate the dial to build a positive value')}>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'>
         <circle cx='50' cy='50' r='46' fill='none' stroke={outerTrack} strokeWidth='2' opacity={0.55 + wheelProgress * 0.35}/>
         <circle cx='50' cy='50' r='42' fill='none' stroke={innerTrack} strokeWidth='1.5' opacity={0.55 + wheelProgress * 0.4}/>
@@ -435,10 +434,10 @@ function RotaryAdjust({ label, mode, onCommit }) {
         {held && <circle cx={endX} cy={endY} r='3.2' fill='#fff0b3' stroke='#ffd875' strokeWidth='1.5'/>}
         <circle cx='50' cy='14' r='2' fill={blendColor('#73859b', '#f5d992', wheelProgress)} opacity='.85'/>
       </svg>
-      <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
+      <strong>{amount===0?'0 Kč':(isExpense?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>
     </button>
-    <small className='rotary-hint'>{tr('Každé 4° změní částku o 100 Kč. Uvolněním uložíš změnu.','Every 4° changes the amount by CZK 100. Release to save.')}</small>
+    <small className='rotary-hint'>{tr('Po uvolnění se otevře formulář. Záznam uložíš až po potvrzení.','Release to open the form. The record is saved only after confirmation.')}</small>
   </div>;
 }
 
@@ -518,6 +517,7 @@ export default function App() {
           <img src={import.meta.env.BASE_URL + 'safario-logo.webp'} alt='SAFARIO' />
         </div>
         <div className='startup-copy'>
+          <div className='startup-particles' aria-hidden='true'><i/><i/><i/><i/><i/><i/></div>
           <div className='startup-status' key={startupStep}>
             <span className='startup-status-dot' />
             {[
@@ -535,7 +535,7 @@ export default function App() {
             <span className={startupStep >= 2 ? 'complete' : startupStep === 1 ? 'active' : ''}><i />{tr('Zabezpečení', 'Security')}</span>
             <span className={startupStep >= 3 ? 'complete' : startupStep === 2 ? 'active' : ''}><i />{tr('Prostředí', 'Workspace')}</span>
           </div>
-          <div className='startup-bottom-note'>{tr('Připravuji vše potřebné', 'Getting everything ready')}</div>
+          <div className='startup-bottom-note'>{tr('Přehled financí. Vždy pod kontrolou.', 'Your finances. Always in control.')}</div>
         </div>
       </div>
     </div>
