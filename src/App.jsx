@@ -212,6 +212,7 @@ function Dashboard({ user, onSignOut }) {
       const response = await fetch('https://api.github.com/repos/safram55-lang/Safario/releases/latest', { cache: 'no-store' });
       if (!response.ok) throw new Error(tr('Zatím není zveřejněna instalační verze.','No installable version has been published yet.'));
       const release = await response.json();
+      if (!String(release.body || '').includes('SAFARIO_SIGNED_RELEASE')) throw new Error(tr('Aktualizace APK zatím nejsou připravené. Nejprve je potřeba nastavit trvalý podpis aplikace.','APK updates are not ready yet. A permanent app signing key must be configured first.'));
       const apk = (release.assets || []).find(asset => asset.name.endsWith('.apk'));
       if (!apk) throw new Error(tr('Vydání zatím neobsahuje instalační APK.','The release does not contain an APK installer yet.'));
       setReleaseVersion(release.name || release.tag_name);
