@@ -85,6 +85,7 @@
 .top-brandline h1{font:800 clamp(18px,2.4vw,25px)/1.2 Manrope;margin:0;color:#f1e4c5;letter-spacing:-.4px}
 .brand-mark{width:44px;height:44px;border:1px solid #d5ae5d;border-radius:12px;display:grid;place-items:center;color:#e8bc5c;background:linear-gradient(145deg,#17263b,#0b1421);box-shadow:0 0 24px #d9a83b30}
 .brand-mark svg{width:35px;height:35px;filter:drop-shadow(0 0 7px #e6b94f55)}
+.brand-mark{overflow:hidden;flex:0 0 44px}.brand-mark img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover}
 .splash-logo svg{width:66px;height:66px;filter:drop-shadow(0 0 16px #f0c65d88)}
 .rotary-knob{position:relative;isolation:isolate;overflow:visible}
 .rotary-track{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
