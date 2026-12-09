@@ -20,3 +20,15 @@
 /* SAFARIO 0.2 - settings and six-item mobile navigation */
 .settings-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0;border-top:1px solid #29394e}.settings-card b{font:700 13px Manrope}.settings-card p{color:#8796aa;font-size:11px;line-height:1.6;margin:6px 0 0;max-width:520px}.secondary{border:1px solid #56647a;background:#1a293d;color:#e8c987;padding:10px 14px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}.backup-file{display:none}.privacy-note{padding:14px;background:#172638;border-radius:9px;color:#94a3b8;font-size:10px;line-height:1.6;margin-top:12px}
 @media(max-width:700px){.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr));left:6px;right:6px;gap:1px;padding:7px 3px}.mobile-nav button{font-size:8px}.mobile-nav button svg{width:17px;height:17px}.settings-card{align-items:flex-start;flex-direction:column}.settings-card button{width:100%;justify-content:center}}
+
+/* Long-press rotary amount adjustment */
+.rotary-adjust{margin:18px 0 22px;padding:18px 14px;background:#0d1725;border:1px solid #29394e;border-radius:14px;text-align:center}
+.rotary-adjust>b{display:block;color:#e8c987;font:700 13px Manrope}
+.rotary-adjust p{color:#8796aa;font-size:11px;line-height:1.5;margin:7px auto 15px;max-width:290px}
+.rotary-knob{width:174px;height:174px;margin:0 auto;border-radius:50%;border:8px solid #29394e;background:radial-gradient(circle at 35% 28%,#34465e,#111d2d 68%);box-shadow:inset 0 0 0 3px #0b1421,0 8px 28px #0007;color:#f0d49b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color .15s,transform .15s}
+.rotary-knob:before{content:"";position:absolute;width:8px;height:17px;border-radius:6px;background:#d9bb7b;transform:translateY(-68px)}
+.rotary-knob.held{border-color:#d0ad6b;box-shadow:inset 0 0 0 3px #0b1421,0 0 25px #c9a96a55;transform:scale(1.025)}
+.rotary-knob strong{font:800 21px Manrope;max-width:145px;overflow-wrap:anywhere}
+.rotary-knob small{font-size:10px;color:#aab7c8}
+.rotary-mark{font-size:19px;line-height:1}
+.rotary-hint{display:block;color:#718096;font-size:9px;line-height:1.5;margin:13px auto 0;max-width:260px}
