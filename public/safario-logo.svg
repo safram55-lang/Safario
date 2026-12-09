@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="42%" r="70%"><stop stop-color="#1b2b40"/><stop offset=".58" stop-color="#0b1421"/><stop offset="1" stop-color="#050a12"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c9"/><stop offset=".22" stop-color="#f8d77f"/><stop offset=".52" stop-color="#c88a2d"/><stop offset=".76" stop-color="#ffe8a5"/><stop offset="1" stop-color="#9d641e"/></linearGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1000" height="1000" fill="url(#bg)"/>
+<circle cx="500" cy="370" r="285" fill="none" stroke="#d7a94f" stroke-width="3" opacity=".22"/>
+<circle cx="500" cy="370" r="285" fill="none" stroke="#f4cb70" stroke-width="10" opacity=".22" filter="url(#glow)"/>
+<path d="M630 180H425c-92 0-145 43-145 116 0 56 39 86 122 115l154 54c70 24 103 58 103 109 0 68-61 111-159 111H300" fill="none" stroke="#9e681f" stroke-width="66" stroke-linecap="round" stroke-linejoin="round" opacity=".35" filter="url(#shadow)" transform="translate(0 10)"/>
+<path d="M630 180H425c-92 0-145 43-145 116 0 56 39 86 122 115l154 54c70 24 103 58 103 109 0 68-61 111-159 111H300" fill="none" stroke="url(#gold)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M300 600c110-8 230-34 330-93 91-53 137-118 190-118 35 0 56 20 56 49 0 27-16 49-46 67" fill="none" stroke="url(#gold)" stroke-width="27" stroke-linecap="round"/>
+<path d="M515 628h46v-63h-46zM575 628h46v-94h-46zM635 628h46V503h-46zM695 628h46V460h-46z" fill="url(#gold)"/>
+<path d="M225 700H775" stroke="#e4bd6c" stroke-width="2" opacity=".45"/>
+<text x="500" y="805" text-anchor="middle" fill="#f3f1ec" font-family="Arial,sans-serif" font-size="94" font-weight="700" letter-spacing="25">SAFARIO</text>
+<text x="500" y="862" text-anchor="middle" fill="#c4cbd4" font-family="Arial,sans-serif" font-size="25" letter-spacing="8">FINANCE · INVESTICE · MAJETEK</text>
+<path d="M170 925 Q500 880 830 925" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".8"/>
+</svg>
