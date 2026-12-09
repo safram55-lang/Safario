@@ -259,3 +259,22 @@ form:has(.auth-header){
 }
 
 /* Do not alter the rotary control or its pointer/arc interaction. */
+
+
+/* Blend the logo's own dark pixels into SAFARIO instead of only tinting around it.
+   The gold emblem, wordmark and highlights remain unchanged. */
+.splash-full-logo{
+  filter:none !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.splash-full-logo img,
+.pin-lock-logo img,
+.auth-full-logo{
+  mix-blend-mode:screen;
+  filter:none !important;
+  box-shadow:none !important;
+}
+.pin-lock-logo:before{inset:0;filter:blur(22px);background:radial-gradient(circle,rgba(225,177,89,.12),rgba(22,52,84,.05) 48%,transparent 73%)}
+.pin-lock-logo{background:transparent !important}
+.auth-header:before{background:radial-gradient(ellipse,rgba(225,177,89,.15) 0%,rgba(38,77,115,.07) 47%,transparent 78%)}
