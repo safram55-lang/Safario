@@ -5,7 +5,6 @@
  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<!-- Clean, centered SAFARIO S monogram: no overlapping chart shapes or cropped details. -->
 <path d="M365 102c-31-27-68-40-112-40-83 0-145 48-145 116 0 53 37 81 112 102l61 17c30 9 44 20 44 38 0 22-24 38-61 38-48 0-92-21-128-60l-60 61c48 56 113 86 188 86 91 0 158-49 158-124 0-55-35-88-111-111l-67-20c-27-8-39-17-39-33 0-18 20-31 50-31 33 0 64 12 91 35z" fill="url(#gold)" filter="url(#glow)"/>
-<g fill="#071326" opacity=".96"><rect x="150" y="310" width="43" height="77" rx="7"/><rect x="210" y="280" width="43" height="107" rx="7"/><rect x="270" y="245" width="43" height="142" rx="7"/></g>
-<path d="M143 296c67-12 121-42 173-92l-4 49 90-103-126 18 42 21c-48 48-99 77-175 91z" fill="#fff0b0" stroke="#b77b22" stroke-width="4" stroke-linejoin="round"/>
 </svg>
