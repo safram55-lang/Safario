@@ -56,7 +56,31 @@ export default function App() {
   const [form, setForm] = useState({});
   const [activeTile, setActiveTile] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [updateStatus, setUpdateStatus] = useState(''); 
+  const [apkUrl, setApkUrl] = useState('');
+  const [releaseVersion, setReleaseVersion] = useState('');
   const importRef = useRef(null);
+  const checkForUpdate = async () => {
+    setUpdateStatus('Kontroluji dostupnou verzi…');
+    setApkUrl('');
+    try {
+      const response = await fetch('https://api.github.com/repos/safram55-lang/Safario/releases/latest', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Zatím není zveřejněna instalační verze.');
+      const release = await response.json();
+      const apk = (release.assets || []).find(asset => asset.name.endsWith('.apk'));
+      if (!apk) throw new Error('Vydání zatím neobsahuje instalační APK.');
+      setReleaseVersion(release.name || release.tag_name);
+      setApkUrl(apk.browser_download_url);
+      setUpdateStatus('Je dostupná verze ' + (release.name || release.tag_name) + '.');
+    } catch (error) {
+      setUpdateStatus(error.message || 'Aktualizaci se nepodařilo ověřit. Zkus to znovu.');
+    }
+  };
+  const downloadUpdate = () => {
+    if (!apkUrl) return;
+    const opened = window.open(apkUrl, '_system');
+    if (!opened) window.location.href = apkUrl;
+  };
   const exportBackup = () => { const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString(), app: 'SAFARIO' }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `safario-zaloha-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); };
   const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments }); alert('Záloha byla obnovena.'); } catch { alert('Soubor není platná záloha SAFARIO.'); } }; reader.readAsText(file); };
   const save = (next) => { setData(next); localStorage.setItem('safario-data', JSON.stringify(next)); };
@@ -111,7 +135,7 @@ export default function App() {
       {page === 'Nemovitosti' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">TVŮJ REALITNÍ MAJETEK</span><h3>Nemovitosti</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> Přidat nemovitost</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card" key={x.id}><Building2/><h3>{x.name}</h3><small>Odhadovaná hodnota</small><b>{money(x.value)}</b><div className="mini-line"><span>Nájem / měsíc</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>Dluh</span><strong>{money(x.debt)}</strong></div><button className="delete-link" onClick={() => remove('properties', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div></section>}
       {page === 'Úvěry' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">HYPOTÉKY A PŮJČKY</span><h3>Úvěry</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> Přidat úvěr</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card" key={x.id}><CreditCard/><h3>{x.name}</h3><small>Zbývající dluh</small><b>{money(x.balance)}</b><div className="mini-line"><span>Měsíční splátka</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={() => remove('loans', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadaný žádný úvěr."/>}</section>}
       {page === 'Investice' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">PORTFOLIO A REZERVY</span><h3>Investice a úspory</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> Přidat investici</button></div>{data.investments.length ? <div className="cards-grid">{data.investments.map(x => <div className="data-card" key={x.id}><TrendingUp/><h3>{x.name}</h3><small>Aktuální hodnota</small><b>{money(x.value)}</b><button className="delete-link" onClick={() => remove('investments', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadané žádné investice."/>}</section>}
-      {page === 'Nastavení' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>Záloha všech dat</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>Obnovit ze zálohy</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>Aktualizace aplikace</b><p>Nové webové verze se budou načítat automaticky. Pokud se změna neprojeví, obnov stránku.</p></div><button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
+      {page === 'Nastavení' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>Záloha všech dat</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>Obnovit ze zálohy</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>Aktualizace aplikace</b><p>Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>Zkontrolovat aktualizace</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>Stáhnout aktualizaci</button>}<button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
       <footer>SAFARIO <span>•</span> Verze 0.2.0 <span>•</span> Tvoje finance. Tvoje kontrola.</footer>
     </main>
     <nav className="mobile-nav" aria-label="Hlavní navigace">{nav.map(([label, Icon]) => <button key={label} className={page === label ? 'selected' : ''} onClick={() => setPage(label)}><Icon size={19}/><span>{label === 'Nemovitosti' ? 'Majetek' : label}</span></button>)}</nav>
