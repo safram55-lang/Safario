@@ -33,6 +33,8 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Set Android version code
+        run: sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
       - name: Apply SAFARIO launcher icon
         run: |
           sudo apt-get update
