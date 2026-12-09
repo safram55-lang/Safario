@@ -26,9 +26,15 @@
 .rotary-adjust>b{display:block;color:#e8c987;font:700 13px Manrope}
 .rotary-adjust p{color:#8796aa;font-size:11px;line-height:1.5;margin:7px auto 15px;max-width:290px}
 .rotary-knob{width:174px;height:174px;margin:0 auto;border-radius:50%;border:8px solid #29394e;background:radial-gradient(circle at 35% 28%,#34465e,#111d2d 68%);box-shadow:inset 0 0 0 3px #0b1421,0 8px 28px #0007;color:#f0d49b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;touch-action:none;user-select:none;-webkit-user-select:none;transition:border-color .15s,transform .15s}
-.rotary-knob:before{content:"";position:absolute;width:8px;height:17px;border-radius:6px;background:#d9bb7b;transform:translateY(-68px)}
+
 .rotary-knob.held{border-color:#d0ad6b;box-shadow:inset 0 0 0 3px #0b1421,0 0 25px #c9a96a55;transform:scale(1.025)}
 .rotary-knob strong{font:800 21px Manrope;max-width:145px;overflow-wrap:anywhere}
 .rotary-knob small{font-size:10px;color:#aab7c8}
 .rotary-mark{font-size:19px;line-height:1}
 .rotary-hint{display:block;color:#718096;font-size:9px;line-height:1.5;margin:13px auto 0;max-width:260px}
+
+.rotary-knob{position:relative;overflow:visible}
+.rotary-indicator{position:absolute;inset:10px;border-radius:50%;pointer-events:none;transition:transform .04s linear}
+.rotary-indicator:before{content:"";position:absolute;left:50%;top:0;width:5px;height:15px;transform:translateX(-50%);border-radius:8px;background:#e8c987;box-shadow:0 0 12px #e8c98799}
+.rotary-indicator i{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#e8c987;transform:translate(-50%,-50%);box-shadow:0 0 15px #e8c98766}
+.rotary-knob strong,.rotary-knob small{position:relative;z-index:1}
