@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { Browser } from '@capacitor/browser';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint } from 'lucide-react';
 
 const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
@@ -213,10 +214,15 @@ function Dashboard({ user, onSignOut }) {
       setUpdateStatus(error.message || 'Aktualizaci se nepodařilo ověřit. Zkus to znovu.');
     }
   };
-  const downloadUpdate = () => {
+  const downloadUpdate = async () => {
     if (!apkUrl) return;
-    const opened = window.open(apkUrl, '_system');
-    if (!opened) window.location.href = apkUrl;
+    try {
+      await Browser.open({ url: apkUrl, presentationStyle: 'popover' });
+      setUpdateStatus('Otevřel se prohlížeč Androidu. Stáhni APK a potvrď instalaci. Pokud Android nabídne blokování instalace, povol instalaci z tohoto zdroje.');
+    } catch {
+      window.location.href = apkUrl;
+      setUpdateStatus('Otevírám stažení APK. Po stažení klepni na soubor a potvrď instalaci.');
+    }
   };
   const exportBackup = () => { const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString(), app: 'SAFARIO' }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `safario-zaloha-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); };
   const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments }); alert('Záloha byla obnovena.'); } catch { alert('Soubor není platná záloha SAFARIO.'); } }; reader.readAsText(file); };
