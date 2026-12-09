@@ -159,3 +159,103 @@
 .pin-lock-logo img{display:block;width:100%;height:100%;object-fit:contain}
 .pin-lock-card{gap:10px}
 @media(max-height:740px){.pin-lock-logo{width:min(100%,220px);max-height:27vh}.auth-header{min-height:145px}.auth-full-logo{width:min(100%,210px)}}
+
+
+/* Seamless SAFARIO logo integration — keep the approved artwork untouched */
+:root{
+  --safario-navy-0:#080d15;
+  --safario-navy-1:#0b1421;
+  --safario-navy-2:#142236;
+  --safario-gold-soft:rgba(214,170,91,.12);
+  --safario-gold-glow:rgba(226,177,89,.18);
+}
+
+/* Startup: blend the artwork's dark background into the app canvas */
+.safario-splash{
+  background:
+    radial-gradient(ellipse at 50% 40%,rgba(190,137,57,.10) 0%,rgba(190,137,57,.035) 28%,transparent 55%),
+    radial-gradient(ellipse at 50% 50%,#111b29 0%,#0b1421 54%,#080d15 100%) !important;
+}
+.safario-splash:before{
+  content:"";
+  display:block !important;
+  position:absolute;
+  width:min(88vw,560px);
+  height:min(88vw,560px);
+  border:0;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(221,174,91,.12) 0%,rgba(221,174,91,.045) 42%,transparent 72%);
+  filter:blur(20px);
+  opacity:1;
+  animation:none !important;
+}
+.safario-splash:after{display:none !important}
+.splash-full-logo{
+  filter:drop-shadow(0 16px 34px rgba(0,0,0,.42)) drop-shadow(0 0 24px rgba(218,169,86,.12)) !important;
+}
+
+/* PIN screen: same navy palette, quiet golden light behind the original image */
+.pin-lock{
+  background:
+    radial-gradient(ellipse at 50% 34%,rgba(206,157,77,.105) 0%,rgba(206,157,77,.035) 30%,transparent 58%),
+    linear-gradient(150deg,#111d2b 0%,#0b1421 54%,#080d15 100%) !important;
+}
+.pin-lock-card{
+  background:linear-gradient(155deg,rgba(24,39,57,.88),rgba(12,23,37,.94)) !important;
+  border:1px solid rgba(205,170,105,.20) !important;
+  box-shadow:0 24px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.035) !important;
+  backdrop-filter:blur(12px);
+}
+.pin-lock-logo{
+  position:relative;
+  isolation:isolate;
+  border:0 !important;
+  box-shadow:none !important;
+  background:transparent !important;
+}
+.pin-lock-logo:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:10%;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(225,177,89,.16) 0%,rgba(225,177,89,.055) 43%,transparent 72%);
+  filter:blur(17px);
+}
+.pin-lock-logo img{
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.23));
+}
+
+/* Sign-in screen: logo rests on the same gradient as its form */
+.auth-page,
+form:has(.auth-header){
+  background:linear-gradient(150deg,rgba(23,39,57,.96),rgba(11,20,33,.98)) !important;
+}
+.auth-header{
+  position:relative;
+  isolation:isolate;
+}
+.auth-header:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:50%;
+  top:4%;
+  width:min(88%,290px);
+  height:90%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse,rgba(221,174,91,.12) 0%,rgba(221,174,91,.045) 44%,transparent 75%);
+  filter:blur(18px);
+}
+.auth-full-logo{
+  filter:drop-shadow(0 9px 22px rgba(0,0,0,.25)) drop-shadow(0 0 16px rgba(218,169,86,.08));
+}
+
+/* Small application marks follow the same navy-and-gold finish */
+.brand-mark{
+  background:linear-gradient(145deg,#17263a,#0a1422) !important;
+  border-color:rgba(213,174,93,.58) !important;
+  box-shadow:0 7px 22px rgba(0,0,0,.25),0 0 18px rgba(213,174,93,.08) !important;
+}
+
+/* Do not alter the rotary control or its pointer/arc interaction. */
