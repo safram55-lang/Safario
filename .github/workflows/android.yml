@@ -40,17 +40,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick
           mkdir -p android/app/src/main/res/drawable-nodpi
-          convert public/safario-logo.webp -crop 440x440+100+30 +repage -resize 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          convert public/safario-icon.webp -resize 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             mkdir -p "android/app/src/main/res/mipmap-$1"
-            convert public/safario-logo.webp -crop 440x440+100+30 +repage -resize "${2}x${2}" "android/app/src/main/res/mipmap-$1/ic_launcher.png"
+            convert public/safario-icon.webp -resize "${2}x${2}" "android/app/src/main/res/mipmap-$1/ic_launcher.png"
             cp "android/app/src/main/res/mipmap-$1/ic_launcher.png" "android/app/src/main/res/mipmap-$1/ic_launcher_round.png"
           done
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/values/colors.xml <<'EOF'
+          <resources>
+            <color name="safario_icon_background">#0B1421</color>
+          </resources>
+          EOF
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@android:color/black"/>
+            <background android:drawable="@color/safario_icon_background"/>
             <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           EOF

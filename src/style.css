@@ -530,3 +530,78 @@ form:has(.auth-header){
   }
   .startup-progress span{width:100%;background:#d6ad66}
 }
+
+
+/* Final transparent-brand treatment: no masks, no screen blending, no image tile */
+.splash-full-logo img,
+.pin-lock-logo img,
+.auth-full-logo,
+.brand-mark img,
+.auth-brand-icon img{
+  mix-blend-mode:normal!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  display:block;
+  object-fit:contain!important;
+  filter:drop-shadow(0 5px 14px rgba(0,0,0,.24))!important;
+}
+.splash-full-logo,.pin-lock-logo,.auth-header,.auth-brand-icon{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.splash-full-logo{
+  width:min(92vw,480px)!important;
+  max-height:76vh;
+  filter:none!important;
+}
+.pin-lock-logo{
+  width:min(100%,300px)!important;
+  max-height:32vh;
+  overflow:visible!important;
+  margin:0 auto 4px;
+}
+.auth-full-logo{
+  width:min(100%,290px)!important;
+  max-height:250px;
+  margin:0 auto;
+}
+.auth-header{
+  min-height:0!important;
+  padding:0!important;
+  margin:0 0 12px!important;
+}
+.brand-mark{
+  width:44px!important;
+  height:44px!important;
+  min-width:44px;
+  flex:0 0 44px!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.brand-mark img{
+  width:44px!important;
+  height:44px!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.rotary-knob{
+  transition:background .12s ease,border-color .12s ease,box-shadow .12s ease,transform .15s ease!important;
+}
+.rotary-knob .rotary-track circle,
+.rotary-knob .rotary-track path{
+  transition:stroke .12s ease,opacity .12s ease,filter .12s ease!important;
+}
+@media(max-height:740px){
+  .pin-lock-logo{width:min(100%,235px)!important;max-height:28vh}
+  .auth-full-logo{width:min(100%,225px)!important;max-height:205px}
+}

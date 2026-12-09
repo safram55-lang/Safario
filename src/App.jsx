@@ -27,7 +27,7 @@ const initial = {
   investments: []
 };
 
-function BrandSymbol({ size = 28 }) { return <img src={import.meta.env.BASE_URL + 'safario-icon.svg'} alt="SAFARIO" width={size} height={size} style={{display:'block',objectFit:'contain'}}/>; }
+function BrandSymbol({ size = 28 }) { return <img src={import.meta.env.BASE_URL + 'safario-icon.webp'} alt="SAFARIO" width={size} height={size} style={{display:'block',objectFit:'contain'}}/>; }
 
 function normalizeRotaryData(data) {
   return { ...data, transactions: (data.transactions || []).map(x => {
@@ -285,7 +285,7 @@ function Dashboard({ user, onSignOut }) {
   }
   return <div className="app-shell">
     <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><div className="brand-mark"><img src={import.meta.env.BASE_URL + 'safario-icon.svg'} alt='SAFARIO'/></div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><img src={import.meta.env.BASE_URL + 'safario-icon.webp'} alt='SAFARIO'/></div><div><b>SAFARIO</b><small>FINANCE & ASSETS</small></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <div className="nav-label">{tr('HLAVNÍ MENU','MAIN MENU')}</div>
       {nav.map(([label, Icon]) => <button key={label} className={'nav-item ' + (page === label ? 'active' : '')} onClick={() => { setPage(label); setMenuOpen(false); }}><Icon size={18}/>{label}</button>)}
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>{tr('Moje SAFARIO','My SAFARIO')}</b><small>{tr('Osobní účet','Personal account')}</small></div></div></div>
@@ -387,6 +387,19 @@ function RotaryAdjust({ label, mode, onCommit }) {
   };
   const sweep = Math.min(359.9, Math.abs(angle));
   const direction = angle < 0 ? -1 : 1;
+  const wheelProgress = Math.min(1, sweep / 300);
+  const blendColor = (from, to, amount) => {
+    const a = from.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
+    const b = to.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
+    return '#' + a.map((value, index) => Math.round(value + (b[index] - value) * amount).toString(16).padStart(2, '0')).join('');
+  };
+  const wheelBorder = blendColor('#29394e', '#e3b95f', wheelProgress);
+  const wheelHighlight = blendColor('#34465e', '#ffe6a0', wheelProgress);
+  const wheelShade = blendColor('#111d2d', '#493018', wheelProgress);
+  const wheelInset = blendColor('#0b1421', '#322211', wheelProgress);
+  const wheelGlow = blendColor('#15263c', '#dca94d', wheelProgress);
+  const outerTrack = blendColor('#34465a', '#d9ad58', wheelProgress);
+  const innerTrack = blendColor('#3b4d63', '#f4d28a', wheelProgress);
   const endRadians = (-90 + direction * sweep) * Math.PI / 180;
   const endX = 50 + 36 * Math.cos(endRadians);
   const endY = 50 + 36 * Math.sin(endRadians);
@@ -398,14 +411,14 @@ function RotaryAdjust({ label, mode, onCommit }) {
   return <div className='rotary-adjust'>
     <b>{label}</b>
     <p>{tr('Nula je nahoře. Přidrž kolečko a pohybuj myší po jeho obvodu. Zvýraznění přesně sleduje její polohu.','Zero is at the top. Hold the dial and move the pointer around its edge. The highlight follows its position exactly.')} {isExpense ? tr('Po směru hodinových ručiček přidáváš výdaje, proti směru je snižuješ.','Clockwise increases expenses; counterclockwise decreases them.') : tr('Po směru hodinových ručiček přidáváš příjmy, proti směru je snižuješ.','Clockwise increases income; counterclockwise decreases them.')}</p>
-    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
+    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} style={{borderColor:wheelBorder,background:`radial-gradient(circle at 35% 28%, ${wheelHighlight}, ${wheelShade} 68%)`,boxShadow:`inset 0 0 0 3px ${wheelInset}, 0 8px 28px #0007, 0 0 ${10 + wheelProgress * 18}px ${wheelGlow}`}} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'>
-        <circle cx='50' cy='50' r='46' fill='none' stroke='#34465a' strokeWidth='2' opacity='.55'/>
-        <circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='1.5' opacity='.55'/>
-        {sweep > 0.1 && <path d={outerArc} fill='none' stroke='#d9ad58' strokeWidth='2.5' strokeLinecap='round' opacity='.24'/>}
-        {sweep > 0.1 && <path d={arcPath} fill='none' stroke='#ffd875' strokeWidth='4.5' strokeLinecap='round'/>}
+        <circle cx='50' cy='50' r='46' fill='none' stroke={outerTrack} strokeWidth='2' opacity={0.55 + wheelProgress * 0.35}/>
+        <circle cx='50' cy='50' r='42' fill='none' stroke={innerTrack} strokeWidth='1.5' opacity={0.55 + wheelProgress * 0.4}/>
+        {sweep > 0.1 && <path d={outerArc} fill='none' stroke={outerTrack} strokeWidth='2.5' strokeLinecap='round' opacity={0.24 + wheelProgress * 0.5}/>}
+        {sweep > 0.1 && <path d={arcPath} fill='none' stroke={blendColor('#e5b85f', '#fff0bd', wheelProgress)} strokeWidth='4.5' strokeLinecap='round'/>}
         {held && <circle cx={endX} cy={endY} r='3.2' fill='#fff0b3' stroke='#ffd875' strokeWidth='1.5'/>}
-        <circle cx='50' cy='14' r='2' fill='#a68b57' opacity='.75'/>
+        <circle cx='50' cy='14' r='2' fill={blendColor('#73859b', '#f5d992', wheelProgress)} opacity='.85'/>
       </svg>
       <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>

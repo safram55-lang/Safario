@@ -2,15 +2,33 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
-const parts = ['01', '02', '03', '04'].map((part) =>
-  readFileSync(resolve('.github/brand-source', `logo.${part}.txt`), 'utf8').trim()
-);
-const image = Buffer.from(parts.join(''), 'base64');
-const sha256 = createHash('sha256').update(image).digest('hex');
-if (image.subarray(0, 4).toString('ascii') !== 'RIFF' ||
-    image.toString('ascii', 8, 12) !== 'WEBP' ||
-    sha256 !== '9b0605a929fd77751d37973fcd9ef9a402d3262edf462b95b176066e626b1398') {
-  throw new Error('SAFARIO approved logo asset failed integrity verification.');
+function assemble(parts, expectedHash, label) {
+  const base64 = parts.map((part) =>
+    readFileSync(resolve('.github/brand-source', part), 'utf8').trim()
+  ).join('');
+  const bytes = Buffer.from(base64, 'base64');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  if (
+    bytes.subarray(0, 4).toString('ascii') !== 'RIFF' ||
+    bytes.toString('ascii', 8, 12) !== 'WEBP' ||
+    hash !== expectedHash
+  ) {
+    throw new Error(`SAFARIO ${label} asset failed integrity verification (SHA-256 ${hash}).`);
+  }
+  return bytes;
 }
-writeFileSync(resolve('public/safario-logo.webp'), image);
-console.log(`Prepared the approved SAFARIO logo (${image.length} bytes).`);
+
+const logo = assemble(
+  ['logo.01.txt','logo.02.txt','logo.03a.txt','logo.03b.txt','logo.03c.txt','logo.03d.txt','logo.04.txt','logo.05.txt'],
+  'bf77025eecb4101c1e7f583bdc5d8bd9e559be8e00943ce316a9e8928e07c7c2',
+  'transparent logo'
+);
+const icon = assemble(
+  ['icon.01.txt','icon.02.txt'],
+  'c30ca79bf930647f49661bdada5417662c234c2589f48c7f6cd96e43bc7caa3b',
+  'transparent app icon'
+);
+
+writeFileSync(resolve('public/safario-logo.webp'), logo);
+writeFileSync(resolve('public/safario-icon.webp'), icon);
+console.log(`Prepared transparent SAFARIO logo (${logo.length} bytes) and icon (${icon.length} bytes).`);
