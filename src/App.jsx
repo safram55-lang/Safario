@@ -191,7 +191,7 @@ function Dashboard({ user, onSignOut }) {
     {activeTile && <div className="modal-backdrop" onClick={() => setActiveTile('')}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{({mortgages:'Hypotéky',work:'Příjem – hasiči',otherExpenses:'Ostatní výdaje',otherIncome:'Ostatní příjmy'})[activeTile]}</h2><button className="icon-button" onClick={() => setActiveTile('')}><X/></button></div>
       {activeTile==='mortgages' && <><p>Pravidelné měsíční splátky hypoték. Jejich součet se odečítá od příjmu z práce.</p>{data.loans.map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.name}</b><small>Zůstatek: {money(x.balance)}</small></div><strong className="red">{money(x.payment)}/měs.</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('loan')}}>✎</button><button className="delete-icon" onClick={()=>remove('loans',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setActiveTile('');openAdd('loan')}}><Plus size={16}/> Přidat hypotéku</button></>}
       {activeTile!=='mortgages' && <><p>{activeTile==='work'?'Příjem z práce. Název zdroje můžeš kdykoliv upravit.':activeTile==='otherExpenses'?'Pravidelné výdaje: XTB, telefon, platby za byty a další.':'Nájmy, podnájmy, podnikání a další příjmy.'}</p>
-      <div className="adjust-box"><b>Rychlá úprava součtu</b><input type="number" min="0.01" step="0.01" placeholder="Zadej částku v Kč" value={form.adjustAmount||''} onChange={e=>setForm({...form,adjustAmount:e.target.value})}/><div className="adjust-actions"><button className="primary" type="button" disabled={!Number(form.adjustAmount)} onClick={()=>{const amount=Math.abs(Number(form.adjustAmount));const type=activeTile==='otherExpenses'?'expense':'income';const title=(activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů')+' – přičtení';save({...data,transactions:[{id:Date.now(),title,type,amount,group:activeTile,category:'Ruční úprava',date:new Date().toISOString().slice(0,10)},...data.transactions]});setForm({...form,adjustAmount:''})}}>＋ Přičíst</button><button className="secondary" type="button" disabled={!Number(form.adjustAmount)} onClick={()=>{const amount=Math.abs(Number(form.adjustAmount));const type=activeTile==='otherExpenses'?'expense':'income';const title=(activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů')+' – odečtení';save({...data,transactions:[{id:Date.now(),title,type,amount:-amount,group:activeTile,category:'Ruční úprava',date:new Date().toISOString().slice(0,10)},...data.transactions]});setForm({...form,adjustAmount:''})}}>− Odečíst</button></div><small>Přičtení nebo odečtení se ihned promítne do přehledu a bilance.</small></div>
+      <RotaryAdjust label={activeTile==='otherExpenses'?'Úprava výdajů':'Úprava příjmů'} onCommit={delta=>{const type=activeTile==='otherExpenses'?'expense':'income';const title=activeTile==='otherExpenses'?'Ruční úprava výdajů':'Ruční úprava příjmů';save({...data,transactions:[{id:Date.now(),title,type,amount:delta,group:activeTile,category:'Otočné kolečko',date:new Date().toISOString().slice(0,10)},...data.transactions]});}}/>
       {data.transactions.filter(x=>x.group===activeTile).map(x=><div className="transaction" key={x.id}><div className="transaction-info"><b>{x.title}</b><small>{x.category||'Ostatní'}</small></div><strong className={x.type==='income'?'green':'red'}>{Number(x.amount)<0?'−':'+'}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title="Upravit" onClick={()=>{setForm({...x});setEditingId(x.id);setActiveTile('');setModal('transaction')}}>✎</button><button className="delete-icon" onClick={()=>remove('transactions',x.id)}><Trash2 size={15}/></button></div>)}<button className="primary submit" onClick={()=>{setForm({date:new Date().toISOString().slice(0,10),type:activeTile==='otherExpenses'?'expense':'income',group:activeTile});setModal('transaction');setActiveTile('')}}><Plus size={16}/> Přidat položku</button></>}
     </div></div>}
     {modal && <div className="modal-backdrop" onClick={() => setModal('')}><form className="modal" onSubmit={submit} onClick={e => e.stopPropagation()}><div className="modal-head"><h2>{editingId ? 'Upravit položku' : modal === 'transaction' ? 'Nový finanční pohyb' : modal === 'property' ? 'Nová nemovitost' : modal === 'loan' ? 'Nový úvěr' : 'Nová investice'}</h2><button type="button" className="icon-button" onClick={() => setModal('')}><X/></button></div>
@@ -203,6 +203,65 @@ function Dashboard({ user, onSignOut }) {
   </div>;
 }
 
+function RotaryAdjust({ label, onCommit }) {
+  const [amount, setAmount] = useState(0);
+  const [held, setHeld] = useState(false);
+  const knobRef = useRef(null);
+  const timerRef = useRef(null);
+  const lastAngleRef = useRef(null);
+  const accumulatedRef = useRef(0);
+  const pointerRef = useRef(null);
+  const angleAt = (event) => {
+    const rect = knobRef.current.getBoundingClientRect();
+    return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI;
+  };
+  const start = (event) => {
+    event.preventDefault();
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    accumulatedRef.current = 0;
+    setAmount(0);
+    setHeld(false);
+    knobRef.current?.setPointerCapture?.(event.pointerId);
+    timerRef.current = window.setTimeout(() => {
+      setHeld(true);
+      if (pointerRef.current && knobRef.current) {
+        const rect = knobRef.current.getBoundingClientRect();
+        lastAngleRef.current = Math.atan2(pointerRef.current.y - (rect.top + rect.height / 2), pointerRef.current.x - (rect.left + rect.width / 2)) * 180 / Math.PI;
+      }
+    }, 450);
+  };
+  const move = (event) => {
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    if (!held) return;
+    const angle = angleAt(event);
+    if (lastAngleRef.current !== null) {
+      let delta = angle - lastAngleRef.current;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      accumulatedRef.current += delta;
+      setAmount(Math.round(accumulatedRef.current / 12) * 100);
+    }
+    lastAngleRef.current = angle;
+  };
+  const finish = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (held && amount !== 0) onCommit(amount);
+    setHeld(false);
+    lastAngleRef.current = null;
+    pointerRef.current = null;
+    setAmount(0);
+  };
+  return <div className="rotary-adjust">
+    <b>{label}</b>
+    <p>Podrž kolečko a otáčej prstem. Doprava přidává, doleva ubírá.</p>
+    <button ref={knobRef} type="button" className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label="Podrž a otáčej pro změnu částky">
+      <span className="rotary-mark">↻</span>
+      <strong>{amount===0?'0 Kč':(amount>0?'+':'−')+money(Math.abs(amount))}</strong>
+      <small>{held?'Otáčej…':'Podrž a otáčej'}</small>
+    </button>
+    <small className="rotary-hint">Každých 12° změní částku o 100 Kč. Změna se uloží po uvolnění.</small>
+  </div>;
+}
 function Stat({ label, value, icon: Icon, note }) { return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={18}/></div><b>{value}</b><small>{note}</small></div>; }
 function Field({ label, name, type='text', form, setForm, required=false }) { return <label>{label}<input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/></label>; }
 function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
