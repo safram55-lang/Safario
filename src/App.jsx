@@ -30,7 +30,16 @@ const initial = {
 function BrandSymbol({ size = 28 }) { return <img src={import.meta.env.BASE_URL + 'safario-icon.webp'} alt="SAFARIO" width={size} height={size} style={{display:'block',objectFit:'contain'}}/>; }
 
 function normalizeRotaryData(data) {
-  return { ...data, transactions: (data.transactions || []).map(x => {
+  let investments = Array.isArray(data.investments) ? data.investments : [];
+  let investmentDemoSeeded = Boolean(data.investmentDemoSeeded);
+  if (!investmentDemoSeeded) {
+    if (investments.length === 0) investments = [
+      { id: 'demo-xtb-portfolio', name: 'Modelové portfolio XTB', broker: 'XTB', currency: 'USD', value: 21000, demo: true },
+      { id: 'demo-etoro-portfolio', name: 'Modelové portfolio eToro', broker: 'eToro', currency: 'USD', value: 21000, demo: true }
+    ];
+    investmentDemoSeeded = true;
+  }
+  return { ...data, investmentDemoSeeded, investments, transactions: (data.transactions || []).map(x => {
     if (x.category === 'Otočné kolečko') {
       if (x.group === 'otherExpenses') return { ...x, type: 'expense', amount: Number(x.amount) || 0 };
       if (x.group === 'otherIncome') return { ...x, type: 'income', amount: Number(x.amount) || 0 };
@@ -135,7 +144,20 @@ function Dashboard({ user, onSignOut }) {
   const [pinError, setPinError] = useState('');
   const [unlockValue, setUnlockValue] = useState('');
   const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs');
+  const [fxRates, setFxRates] = useState({ USD: 21.5, EUR: 23.2, GBP: 27.1, CZK: 1 });
+  const [fxUpdatedAt, setFxUpdatedAt] = useState('');
   const [biometryAvailable, setBiometryAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch('https://api.frankfurter.app/latest?from=USD&to=CZK,EUR,GBP', { cache: 'no-store' })
+      .then(response => { if (!response.ok) throw new Error('FX unavailable'); return response.json(); })
+      .then(result => {
+        if (!active || !result?.rates?.CZK || !result?.rates?.EUR || !result?.rates?.GBP) return;
+        setFxRates({ USD: result.rates.CZK, EUR: result.rates.CZK / result.rates.EUR, GBP: result.rates.CZK / result.rates.GBP, CZK: 1 });
+        setFxUpdatedAt(result.date || new Date().toISOString().slice(0, 10));
+      }).catch(() => { if (active) setFxUpdatedAt(''); });
+    return () => { active = false; };
+  }, []);
   const [biometryEnabled, setBiometryEnabled] = useState(() => localStorage.getItem('safario-biometry') === 'true'); 
   const [apkUrl, setApkUrl] = useState('');
   const [releaseVersion, setReleaseVersion] = useState('');
@@ -260,16 +282,24 @@ function Dashboard({ user, onSignOut }) {
     const transactionExpenses = data.transactions.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount || 0), 0);
     const loanPayments = data.loans.reduce((s, x) => s + Number(x.payment || 0), 0);
     const expense = transactionExpenses + loanPayments;
-    const assets = data.properties.reduce((s, x) => s + Number(x.value || 0), 0) + data.investments.reduce((s, x) => s + Number(x.value || 0), 0);
+    const assets = data.properties.reduce((s, x) => s + Number(x.value || 0), 0) + data.investments.reduce((s, x) => s + Number(x.value || 0) * (fxRates[x.currency || 'CZK'] || 1), 0);
     const debt = data.loans.reduce((s, x) => s + Number(x.balance || 0), 0) + data.properties.reduce((s, x) => s + Number(x.debt || 0), 0);
     return { income, expense, assets, debt, net: assets - debt };
-  }, [data]);
+  }, [data, fxRates]);
+  const investmentTotalCzk = data.investments.reduce((sum, item) => sum + Number(item.value || 0) * (fxRates[item.currency || 'CZK'] || 1), 0);
+  const investmentTotalUsd = investmentTotalCzk / (fxRates.USD || 1);
+  const investmentBrokers = [...new Set(data.investments.map(item => item.broker || tr('Ostatní','Other')))].map(broker => {
+    const items = data.investments.filter(item => (item.broker || tr('Ostatní','Other')) === broker);
+    const totalCzk = items.reduce((sum, item) => sum + Number(item.value || 0) * (fxRates[item.currency || 'CZK'] || 1), 0);
+    return { broker, items, totalCzk, share: investmentTotalCzk ? totalCzk / investmentTotalCzk * 100 : 0 };
+  });
+  const formatCurrency = (value, currency) => new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'cs-CZ', { style: 'currency', currency: currency || 'CZK', maximumFractionDigits: currency === 'CZK' ? 0 : 2 }).format(Number(value) || 0);
   const nav = language === 'en' ? [
     ['Overview', LayoutDashboard], ['Transactions', Wallet], ['Properties', Building2], ['Loans', CreditCard], ['Investments', TrendingUp], ['Settings', Settings]
   ] : [
     ['Přehled', LayoutDashboard], ['Pohyby', Wallet], ['Nemovitosti', Building2], ['Úvěry', CreditCard], ['Investice', TrendingUp], ['Nastavení', Settings]
   ];
-  const openAdd = (kind) => { setForm({ date: new Date().toISOString().slice(0, 10), type: 'expense', group: 'otherExpenses' }); setModal(kind); };
+  const openAdd = (kind) => { setForm(kind === 'investment' ? { broker: 'XTB', currency: 'USD', name: '', value: '' } : { date: new Date().toISOString().slice(0, 10), type: 'expense', group: 'otherExpenses' }); setModal(kind); };
   const submit = (e) => {
     e.preventDefault();
     const id = Date.now();
@@ -277,7 +307,7 @@ function Dashboard({ user, onSignOut }) {
     if (modal === 'property') save({ ...data, properties: [...data.properties, { ...form, id, value: Number(form.value || 0), rent: Number(form.rent || 0), debt: Number(form.debt || 0) }] });
     if (modal === 'loan') save({ ...data, loans: editingId ? data.loans.map(x => x.id === editingId ? { ...form, id: editingId, balance: Number(form.balance || 0), payment: Number(form.payment || 0) } : x) : [...data.loans, { ...form, id, balance: Number(form.balance || 0), payment: Number(form.payment || 0) }] });
     setEditingId(null);
-    if (modal === 'investment') save({ ...data, investments: [...data.investments, { ...form, id, value: Number(form.value || 0) }] });
+    if (modal === 'investment') save({ ...data, investments: [...data.investments, { ...form, id, value: Number(form.value || 0), broker: form.broker || 'XTB', currency: form.currency || 'USD' }] });
     setModal('');
   };
   const remove = (collection, id) => save({ ...data, [collection]: data[collection].filter(x => x.id !== id) });
@@ -323,7 +353,10 @@ function Dashboard({ user, onSignOut }) {
       {(page === 'Pohyby' || page === 'Transactions') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('PŘÍJMY A VÝDAJE','INCOME AND EXPENSES')}</span><h3>{tr('Finanční pohyby','Transactions')}</h3></div><button className="primary" onClick={() => openAdd('transaction')}><Plus size={16}/> {tr('Přidat pohyb','Add transaction')}</button></div><Transactions items={data.transactions} onDelete={(id) => remove('transactions', id)}/></section>}
       {(page === 'Nemovitosti' || page === 'Properties') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('TVŮJ REALITNÍ MAJETEK','YOUR PROPERTY ASSETS')}</span><h3>{tr('Nemovitosti','Properties')}</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> {tr('Přidat nemovitost','Add property')}</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card" key={x.id}><Building2/><h3>{x.name}</h3><small>{tr('Odhadovaná hodnota','Estimated value')}</small><b>{money(x.value)}</b><div className="mini-line"><span>{tr('Nájem / měsíc','Rent / month')}</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>{tr('Dluh','Debt')}</span><strong>{money(x.debt)}</strong></div><button className="delete-link" onClick={() => remove('properties', x.id)}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div></section>}
       {(page === 'Úvěry' || page === 'Loans') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('HYPOTÉKY A PŮJČKY','MORTGAGES AND LOANS')}</span><h3>{tr('Úvěry','Loans')}</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> {tr('Přidat úvěr','Add loan')}</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card" key={x.id}><CreditCard/><h3>{x.name}</h3><small>{tr('Zbývající dluh','Remaining debt')}</small><b>{money(x.balance)}</b><div className="mini-line"><span>{tr('Měsíční splátka','Monthly payment')}</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={() => remove('loans', x.id)}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div> : <Empty text={tr('Zatím nemáš zadaný žádný úvěr.','No loans have been added yet.')}/>}</section>}
-      {(page === 'Investice' || page === 'Investments') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('PORTFOLIO A REZERVY','PORTFOLIO AND SAVINGS')}</span><h3>{tr('Investice a úspory','Investments and savings')}</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> {tr('Přidat investici','Add investment')}</button></div>{data.investments.length ? <div className="cards-grid">{data.investments.map(x => <div className="data-card" key={x.id}><TrendingUp/><h3>{x.name}</h3><small>{tr('Aktuální hodnota','Current value')}</small><b>{money(x.value)}</b><button className="delete-link" onClick={() => remove('investments', x.id)}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div> : <Empty text={tr('Zatím nemáš zadané žádné investice.','No investments have been added yet.')}/>}</section>}
+      {(page === 'Investice' || page === 'Investments') && <section className="panel page-panel investment-page"><div className="panel-head"><div><span className="eyebrow">{tr('PORTFOLIO A REZERVY','PORTFOLIO AND SAVINGS')}</span><h3>{tr('Investice a úspory','Investments and savings')}</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> {tr('Přidat investici','Add investment')}</button></div>
+        <div className="investment-total"><div><span className="eyebrow">{tr('CELKOVÁ HODNOTA PORTFOLIA','TOTAL PORTFOLIO VALUE')}</span><strong>{money(investmentTotalCzk)}</strong><small>{formatCurrency(investmentTotalUsd,'USD')} {tr('orientační ekvivalent','estimated equivalent')}</small></div><div className="fx-status"><b>{tr('Přepočet měn','Currency conversion')}</b><span>1 USD = {formatCurrency(fxRates.USD,'CZK')}</span><span>1 EUR = {formatCurrency(fxRates.EUR,'CZK')}</span><span>1 GBP = {formatCurrency(fxRates.GBP,'CZK')}</span><small>{fxUpdatedAt ? tr('Kurzovní lístek ECB: ','ECB reference rates: ')+fxUpdatedAt : tr('Zobrazen orientační kurz – čekám na online kurz.','Indicative rates shown – waiting for live rates.')}</small></div></div>
+        {investmentBrokers.length ? <><div className="investment-broker-grid">{investmentBrokers.map((group,index)=><div className="broker-panel" key={group.broker}><div className="broker-panel-head"><div><span className="eyebrow">{tr('SAMOSTATNÉ PORTFOLIO','SEPARATE PORTFOLIO')}</span><h3>{group.broker}</h3></div><span className={'broker-chip broker-chip-'+index}>{group.broker}</span></div><div className="broker-visual"><div className="investment-ring" style={{background:'conic-gradient('+(index===0?'#d8b66d':'#65a7d8')+' '+group.share+'%,#26364b 0)'}}><div><b>{Math.round(group.share)}%</b><small>{tr('podíl portfolia','portfolio share')}</small></div></div><div className="broker-value"><strong>{money(group.totalCzk)}</strong><b>{formatCurrency(group.totalCzk/(fxRates.USD||1),'USD')}</b><small>{tr('Hodnota po přepočtu do Kč','Value converted to CZK')}</small></div></div><div className="broker-bar"><i style={{width:Math.max(2,group.share)+'%',background:index===0?'#d8b66d':'#65a7d8'}}/></div><div className="broker-items">{group.items.map(item=><div className="broker-item" key={item.id}><div><b>{item.name}</b><small>{group.broker} · {item.currency || 'CZK'}</small></div><div><strong>{formatCurrency(item.value,item.currency || 'CZK')}</strong><small>{money(Number(item.value||0)*(fxRates[item.currency||'CZK']||1))}</small></div><button className="delete-icon" title={tr('Odebrat investici','Remove investment')} onClick={()=>remove('investments',item.id)}><Trash2 size={15}/></button></div>)}</div></div>)}</div><div className="investment-chart"><div className="panel-head"><div><span className="eyebrow">{tr('SROVNÁNÍ ÚČTŮ','ACCOUNT COMPARISON')}</span><h3>{tr('Hodnota podle investiční platformy','Value by investment platform')}</h3></div></div>{investmentBrokers.map((group,index)=><div className="chart-row" key={group.broker}><span>{group.broker}</span><div className="chart-track"><i style={{width:(investmentTotalCzk?group.totalCzk/investmentTotalCzk*100:0)+'%',background:index===0?'#d8b66d':'#65a7d8'}}/></div><b>{money(group.totalCzk)}</b></div>)}</div></> : <Empty text={tr('Zatím nemáš zadané žádné investice.','No investments have been added yet.')}/>}
+      </section>}
       {(page === 'Nastavení' || page === 'Settings') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('SPRÁVA A ZABEZPEČENÍ DAT','DATA MANAGEMENT AND SECURITY')}</span><h3>{tr('Nastavení SAFARIO','SAFARIO settings')}</h3></div></div><div className="settings-card"><div><b>{language==='en'?'App language':'Jazyk aplikace'}</b><p>{language==='en'?'Choose the SAFARIO interface language.':'Vyber jazyk rozhraní SAFARIO.'}</p></div><select value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value="cs">Čeština</option><option value="en">English</option></select></div><div className="settings-card"><div><b>{language==='en'?'Full data backup':'Záloha všech dat'}</b><p>{tr('Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.','Save your properties, transactions, loans and investments to a file. You can restore this backup later.')}</p></div><button className="primary" onClick={exportBackup}>{tr('Stáhnout zálohu','Download backup')}</button></div><div className="settings-card"><div><b>{language==='en'?'Restore backup':'Obnovit ze zálohy'}</b><p>{tr('Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.','Load a previously saved SAFARIO file. The data on this device will be replaced.')}</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>{tr('Vybrat zálohu','Choose backup')}</button></div><div className="settings-card"><div><b>{language==='en'?'App security – PIN':'Zabezpečení aplikace – PIN'}</b><p>{tr('Nastav čtyřmístný PIN. Po uzamčení se finanční údaje skryjí a znovu se načtou až po zadání PINu.','Set a four-digit PIN. Locking hides financial information until the PIN is entered again.')}</p></div><div className="pin-settings"><input inputMode="numeric" maxLength="4" type="password" placeholder={tr('Nový 4místný PIN','New 4-digit PIN')} value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,4))}/><input inputMode="numeric" maxLength="4" type="password" placeholder={tr('Potvrdit PIN','Confirm PIN')} value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,4))}/><button className="primary" onClick={savePin}>{tr('Uložit PIN','Save PIN')}</button><div className="biometry-row"><div><b>{tr('Biometrické odemykání','Biometric unlock')}</b><small>{biometryAvailable ? tr('Otisk prstu / obličej je dostupný.','Fingerprint / face recognition is available.') : tr('Na tomto zařízení není biometrika dostupná nebo nejprve nastav PIN.','Biometrics are unavailable or you need to set a PIN first.')}</small></div>{biometryEnabled ? <button className="secondary" onClick={disableBiometry}>{tr('Vypnout','Disable')}</button> : <button className="secondary" disabled={!biometryAvailable || !localStorage.getItem("safario-pin-hash")} onClick={enableBiometry}>{tr('Zapnout','Enable')}</button>}</div>{pinError&&<small>{pinError}</small>}</div></div><div className="settings-card"><div><b>{language==='en'?'App updates':'Aktualizace aplikace'}</b><p>{tr('Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.','Check for a new Android version of SAFARIO. Download the installer and confirm installation on your phone.')}</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>{tr('Zkontrolovat aktualizace','Check for updates')}</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>{tr('Stáhnout aktualizaci','Download update')}</button>}<button className="secondary" onClick={() => window.location.reload()}>{tr('Obnovit aplikaci','Reload app')}</button></div></div><div className="privacy-note">{tr('Soukromí: tvoje data se ukládají do účtu a po odemčení se znovu načtou. Zálohu uchovávej na bezpečném místě.','Privacy: your data is saved to your account and reloaded after unlocking. Keep backups in a safe place.')}</div></section>}
       <footer>SAFARIO <span>•</span> {tr('Verze 0.2.0','Version 0.2.0')} <span>•</span> {tr('Tvoje finance. Tvoje kontrola.','Your finances. Your control.')}</footer>
     </main>
@@ -338,7 +371,7 @@ function Dashboard({ user, onSignOut }) {
       {modal === 'transaction' && <><Field label={tr('Název','Name')} name="title" form={form} setForm={setForm} required/><Field label={tr('Částka (Kč)','Amount (CZK)')} name="amount" type="number" form={form} setForm={setForm} required/><label>{tr('Typ','Type')}<select value={form.type || 'expense'} onChange={e => setForm({...form,type:e.target.value,group:e.target.value === 'income' ? (form.group === 'work' ? 'work' : 'otherIncome') : 'otherExpenses'})}><option value="income">{tr('Příjem','Income')}</option><option value="expense">{tr('Výdaj','Expense')}</option></select></label><Field label={form.type === "income" ? tr('Zaměstnavatel / zdroj příjmu','Employer / income source') : tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/>{form.type === 'income' && <label>{tr('Zařadit příjem do','Income category')}<select value={form.group || 'otherIncome'} onChange={e=>setForm({...form,group:e.target.value})}><option value="work">{tr('Příjem ze zaměstnání','Employment income')}</option><option value="otherIncome">{tr('Ostatní příjmy','Other income')}</option></select></label>}<Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/></>}
       {modal === 'property' && <><Field label={tr('Název nemovitosti','Property name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Odhadovaná hodnota (Kč)','Estimated value (CZK)')} name="value" type="number" form={form} setForm={setForm}/><Field label={tr('Nájem za měsíc (Kč)','Monthly rent (CZK)')} name="rent" type="number" form={form} setForm={setForm}/><Field label={tr('Dluh k nemovitosti (Kč)','Property debt (CZK)')} name="debt" type="number" form={form} setForm={setForm}/></>}
       {modal === 'loan' && <><Field label={tr('Název úvěru','Loan name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Zbývající dluh (Kč)','Remaining debt (CZK)')} name="balance" type="number" form={form} setForm={setForm}/><Field label={tr('Měsíční splátka (Kč)','Monthly payment (CZK)')} name="payment" type="number" form={form} setForm={setForm}/></>}
-      {modal === 'investment' && <><Field label={tr('Název investice / účtu','Investment / account name')} name="name" form={form} setForm={setForm} required/><Field label={tr('Aktuální hodnota (Kč)','Current value (CZK)')} name="value" type="number" form={form} setForm={setForm}/></>}
+      {modal === 'investment' && <><Field label={tr('Název investice / portfolia','Investment / portfolio name')} name="name" form={form} setForm={setForm} required/><label>{tr('Investiční platforma','Investment platform')}<select value={form.broker || 'XTB'} onChange={e=>setForm({...form,broker:e.target.value})}><option>XTB</option><option>eToro</option><option>Interactive Brokers</option><option>Trading 212</option><option>DEGIRO</option></select></label><label>{tr('Měna portfolia','Portfolio currency')}<select value={form.currency || 'USD'} onChange={e=>setForm({...form,currency:e.target.value})}><option value="USD">USD – americký dolar</option><option value="EUR">EUR – euro</option><option value="GBP">GBP – britská libra</option><option value="CZK">CZK – česká koruna</option></select></label><Field label={tr('Aktuální hodnota v původní měně','Current value in original currency')} name="value" type="number" form={form} setForm={setForm} required/><small className="fx-form-note">{tr('Hodnota se automaticky přepočítá do Kč podle aktuálního kurzu.','The value is automatically converted to CZK using the current exchange rate.')}</small></>}
       <button className="primary submit" type="submit">{tr('Uložit záznam','Save record')}</button></form></div>}
   </div>;
 }
@@ -409,10 +442,10 @@ function RotaryAdjust({ label, mode, onCommit }) {
       if (delta > 180) delta -= 360;
       if (delta < -180) delta += 360;
       // Clockwise adds; counter-clockwise reverses the same turn, never below zero.
-      accumulatedRef.current = Math.max(0, Math.min(360, accumulatedRef.current + delta));
+      accumulatedRef.current = Math.max(0, accumulatedRef.current + delta);
       lastAngleRef.current = nextAngle;
       const nextAmount = Math.round(accumulatedRef.current / 4) * 100;
-      setAngle(accumulatedRef.current);
+      setAngle(accumulatedRef.current % 360);
       setAmount(nextAmount);
     };
     const handleUp = (upEvent) => finish(upEvent, false);
@@ -435,7 +468,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
     heldRef.current = false;
   }, []);
 
-  const sweep = Math.min(359.9, Math.max(0, angle));
+  const sweep = Math.min(359.9, Math.max(0, angle % 360));
   const wheelProgress = Math.min(1, sweep / 300);
   const blendColor = (from, to, amount) => {
     const a = from.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
