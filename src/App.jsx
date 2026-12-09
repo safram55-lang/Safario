@@ -415,19 +415,27 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return; }
     let mounted = true;
+    // Never leave the startup splash visible indefinitely if the auth service is slow.
+    const authTimeout = window.setTimeout(() => {
+      if (mounted) {
+        setAuthError('Ověření přihlášení trvá příliš dlouho. Zkontroluj připojení a přihlas se znovu.');
+        setAuthLoading(false);
+      }
+    }, 5000);
     supabase.auth.getSession().then(async ({ data, error }) => {
       if (!mounted) return;
       if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
       // SAFARIO always starts signed out. A user must authenticate after every app launch.
       if (!mounted) return;
       setSession(data?.session || null);
+      window.clearTimeout(authTimeout);
       setAuthLoading(false);
-    }).catch(() => { if (mounted) { setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
+    }).catch(() => { if (mounted) { window.clearTimeout(authTimeout); setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession || null);
       setAuthLoading(false);
     });
-    return () => { mounted = false; listener.subscription.unsubscribe(); };
+    return () => { mounted = false; window.clearTimeout(authTimeout); listener.subscription.unsubscribe(); };
   }, []);
   const submitAuth = async (event) => {
     event.preventDefault(); setBusy(true); setAuthError('');
