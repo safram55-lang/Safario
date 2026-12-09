@@ -352,54 +352,89 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const accumulatedRef = useRef(0);
   const heldRef = useRef(false);
   const pointerIdRef = useRef(null);
+  const cleanupRef = useRef(null);
   const isExpense = mode === 'otherExpenses';
+
   const angleAt = (event) => {
-    const rect = knobRef.current.getBoundingClientRect();
-    const radians = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
-    let degrees = (radians * 180 / Math.PI) + 90;
+    const rect = knobRef.current?.getBoundingClientRect();
+    if (!rect) return 0;
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    // 0° is at 12 o'clock; positive values increase clockwise.
+    let degrees = Math.atan2(dx, -dy) * 180 / Math.PI;
     if (degrees > 180) degrees -= 360;
     if (degrees < -180) degrees += 360;
     return degrees;
   };
+
+  const stopTracking = () => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+  };
+
+  const finish = (event, cancelled = false) => {
+    if (!heldRef.current) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== pointerIdRef.current) return;
+    stopTracking();
+    const finalAmount = Math.round(accumulatedRef.current / 4) * 100;
+    const shouldCommit = !cancelled && finalAmount >= 100;
+    heldRef.current = false;
+    pointerIdRef.current = null;
+    lastAngleRef.current = null;
+    accumulatedRef.current = 0;
+    setHeld(false);
+    setAmount(0);
+    setAngle(0);
+    if (shouldCommit) onCommit(finalAmount);
+  };
+
   const start = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
+    if (heldRef.current) return;
     event.preventDefault();
+    stopTracking();
+    pointerIdRef.current = event.pointerId;
     lastAngleRef.current = angleAt(event);
     accumulatedRef.current = 0;
-    pointerIdRef.current = event.pointerId;
     heldRef.current = true;
     setHeld(true);
     setAngle(0);
     setAmount(0);
-    try { knobRef.current.setPointerCapture(event.pointerId); } catch {}
+
+    const handleMove = (moveEvent) => {
+      if (!heldRef.current || moveEvent.pointerId !== pointerIdRef.current) return;
+      moveEvent.preventDefault();
+      const nextAngle = angleAt(moveEvent);
+      let delta = nextAngle - lastAngleRef.current;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      // Clockwise adds; counter-clockwise reverses the same turn, never below zero.
+      accumulatedRef.current = Math.max(0, Math.min(360, accumulatedRef.current + delta));
+      lastAngleRef.current = nextAngle;
+      const nextAmount = Math.round(accumulatedRef.current / 4) * 100;
+      setAngle(accumulatedRef.current);
+      setAmount(nextAmount);
+    };
+    const handleUp = (upEvent) => finish(upEvent, false);
+    const handleCancel = (cancelEvent) => finish(cancelEvent, true);
+    const handleBlur = () => finish(null, true);
+    window.addEventListener('pointermove', handleMove, { passive: false });
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    window.addEventListener('blur', handleBlur);
+    cleanupRef.current = () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+      window.removeEventListener('blur', handleBlur);
+    };
   };
-  const move = (event) => {
-    if (pointerIdRef.current !== event.pointerId || !heldRef.current || lastAngleRef.current === null) return;
-    const nextAngle = angleAt(event);
-    let delta = nextAngle - lastAngleRef.current;
-    if (delta > 180) delta -= 360;
-    if (delta < -180) delta += 360;
-    // Both wheels are one-way: clockwise builds a value; counter-clockwise
-    // can only unwind it to zero and can never cross into the opposite sign.
-    accumulatedRef.current = Math.max(0, Math.min(360, accumulatedRef.current + delta));
-    lastAngleRef.current = nextAngle;
-    setAngle(accumulatedRef.current);
-    setAmount(Math.round(accumulatedRef.current / 4) * 100);
-  };
-  const finish = (event) => {
-    if (event && pointerIdRef.current !== null && event.pointerId !== undefined && event.pointerId !== pointerIdRef.current) return;
-    if (heldRef.current && accumulatedRef.current >= 2) {
-      const value = Math.max(100, Math.round(accumulatedRef.current / 4) * 100);
-      onCommit(value);
-    }
+
+  useEffect(() => () => {
+    stopTracking();
     heldRef.current = false;
-    pointerIdRef.current = null;
-    setHeld(false);
-    lastAngleRef.current = null;
-    accumulatedRef.current = 0;
-    setAmount(0);
-    setAngle(0);
-  };
+  }, []);
+
   const sweep = Math.min(359.9, Math.max(0, angle));
   const wheelProgress = Math.min(1, sweep / 300);
   const blendColor = (from, to, amount) => {
@@ -422,10 +457,11 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const outerX = 50 + 46 * Math.cos(outerRadians);
   const outerY = 50 + 46 * Math.sin(outerRadians);
   const outerArc = sweep < 0.1 ? '' : `M 50 96 A 46 46 0 ${sweep > 180 ? 1 : 0} 1 ${outerX} ${outerY}`;
+
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>{isExpense ? tr('Každé otočení přidává výdaj. Otoč zpět a vrať částku k nule.','Turn to add an expense. Rotate back to bring the amount to zero.') : tr('Každé otočení přidává příjem. Otoč zpět a vrať částku k nule.','Turn to add income. Rotate back to bring the amount to zero.')}</p>
-    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} style={{borderColor:wheelBorder,background:`radial-gradient(circle at 35% 28%, ${wheelHighlight}, ${wheelShade} 68%)`,boxShadow:`inset 0 0 0 3px ${wheelInset}, 0 8px 28px #0007, 0 0 ${10 + wheelProgress * 18}px ${wheelGlow}`}} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej kolečkem pouze do kladné hodnoty','Hold and rotate the dial to build a positive value')}>
+    <p>{isExpense ? tr('Otáčej doprava pro přidání výdaje. Otočením zpět částku snižuješ.','Turn clockwise to add an expense. Turn back to reduce it.') : tr('Otáčej doprava pro přidání příjmu. Otočením zpět částku snižuješ.','Turn clockwise to add income. Turn back to reduce it.')}</p>
+    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} style={{borderColor:wheelBorder,background:`radial-gradient(circle at 35% 28%, ${wheelHighlight}, ${wheelShade} 68%)`,boxShadow:`inset 0 0 0 3px ${wheelInset}, 0 8px 28px #0007, 0 0 ${10 + wheelProgress * 18}px ${wheelGlow}`}} onPointerDown={start} aria-label={tr('Podrž kolečko a otáčej prstem nebo myší','Hold the dial and rotate with your finger or mouse')}>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'>
         <circle cx='50' cy='50' r='46' fill='none' stroke={outerTrack} strokeWidth='2' opacity={0.55 + wheelProgress * 0.35}/>
         <circle cx='50' cy='50' r='42' fill='none' stroke={innerTrack} strokeWidth='1.5' opacity={0.55 + wheelProgress * 0.4}/>
@@ -437,7 +473,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
       <strong>{amount===0?'0 Kč':(isExpense?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>
     </button>
-    <small className='rotary-hint'>{tr('Po uvolnění se otevře formulář. Záznam uložíš až po potvrzení.','Release to open the form. The record is saved only after confirmation.')}</small>
+    <small className='rotary-hint'>{tr('Pohyb sleduje kurzor i mimo kolečko. Po uvolnění doplníš údaje a potvrdíš uložení.','Tracking continues outside the dial. Release to complete the details and confirm saving.')}</small>
   </div>;
 }
 
