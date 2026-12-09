@@ -7,7 +7,12 @@ const initial = {
     { id: 101, title: 'Příjem z práce', type: 'income', amount: 54000, group: 'work', category: 'Práce', date: '2026-12-01' },
     { id: 102, title: 'Podnikání', type: 'income', amount: 40000, group: 'otherIncome', category: 'SafraFilm', date: '2026-12-01' },
     { id: 103, title: 'Nájem – byt 1', type: 'income', amount: 16000, group: 'otherIncome', category: 'Nájem', date: '2026-12-01' },
-    { id: 104, title: 'Nájem – byt 2', type: 'income', amount: 12000, group: 'otherIncome', category: 'Nájem', date: '2026-12-01' }
+    { id: 104, title: 'Nájem – byt 2', type: 'income', amount: 12000, group: 'otherIncome', category: 'Nájem', date: '2026-12-01' },
+    { id: 105, title: 'XTB', type: 'expense', amount: 1000, group: 'otherExpenses', category: 'Investice', date: '2026-12-01' },
+    { id: 106, title: 'Telefon', type: 'expense', amount: 3000, group: 'otherExpenses', category: 'Telefon', date: '2026-12-01' },
+    { id: 107, title: 'Důchodce', type: 'expense', amount: 300, group: 'otherExpenses', category: 'Ostatní', date: '2026-12-01' },
+    { id: 108, title: 'Poplatky – byt 1', type: 'expense', amount: 4000, group: 'otherExpenses', category: 'Bydlení', date: '2026-12-01' },
+    { id: 109, title: 'Poplatky – byt 2', type: 'expense', amount: 5000, group: 'otherExpenses', category: 'Bydlení', date: '2026-12-01' }
   ],
   properties: [],
   loans: [
@@ -24,6 +29,9 @@ function loadData() {
     const data = { ...initial, ...saved };
     if (!Array.isArray(saved.transactions) || saved.transactions.length === 0) data.transactions = initial.transactions;
     data.transactions = data.transactions.map(x => x.title === 'Mzda – hasiči' ? {...x, title:'Příjem z práce', category:'Práce'} : x);
+    for (const sample of initial.transactions.filter(x => x.type === 'expense')) {
+      if (!data.transactions.some(x => x.id === sample.id || x.title === sample.title)) data.transactions.push(sample);
+    }
     if (!Array.isArray(saved.loans) || saved.loans.length === 0) data.loans = initial.loans;
     // Remove only the original demo records shipped with early SAFARIO versions.
     data.transactions = (data.transactions || []).filter(x => !(
