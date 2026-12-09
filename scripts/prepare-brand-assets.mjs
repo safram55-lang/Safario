@@ -19,7 +19,7 @@ function assemble(parts, expectedHash, label) {
 }
 
 const logo = assemble(
-  ['logo.01.txt','logo.02.txt','logo.03a.txt','logo.03b.txt','logo.03c.txt','logo.03d.txt','logo.04.txt','logo.05.txt'],
+  ['logo.01.txt','logo.02.txt','logo.03a.txt','logo.03b.txt','logo.03c.txt','logo.03d01.txt','logo.03d02.txt','logo.03d03.txt','logo.03d04.txt','logo.03d05.txt','logo.03d06.txt','logo.03d07.txt','logo.03d08.txt','logo.03d09.txt','logo.03d10.txt','logo.03d11.txt','logo.03d12.txt','logo.03d13.txt','logo.03d14.txt','logo.03d15.txt','logo.03d16.txt','logo.03d17.txt','logo.03d18.txt','logo.03d19.txt','logo.03d20.txt','logo.04.txt','logo.05.txt'],
   '3984026faf90899c834e9ca8218acd55500538b4c38cc34451186c90042148ba',
   'transparent logo'
 );
