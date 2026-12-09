@@ -37,8 +37,6 @@ jobs:
         run: sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
       - name: Apply SAFARIO launcher icon
         run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
           mkdir -p android/app/src/main/res/drawable-nodpi
           convert public/safario-icon.svg -resize 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
