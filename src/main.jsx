@@ -22,14 +22,12 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         `${import.meta.env.BASE_URL}sw.js`,
         { updateViaCache: 'none' }
       );
-
-      // Check immediately on launch, then whenever the app comes back to the foreground.
       await registration.update();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') registration.update().catch(() => {});
       });
     } catch {
-      // The app remains usable even if update checking is temporarily unavailable.
+      // SAFARIO remains usable if update checking is temporarily unavailable.
     }
   });
 }
