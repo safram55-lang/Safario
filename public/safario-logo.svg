@@ -25,10 +25,7 @@
 <!-- Brand wordmark and tagline -->
 <text x="500" y="744" text-anchor="middle" fill="#fff" opacity=".24" font-family="Arial,sans-serif" font-size="94" font-weight="400" letter-spacing="23" filter="url(#wordGlow)">SAFARIO</text>
 <text x="500" y="744" text-anchor="middle" fill="url(#silver)" font-family="Arial,sans-serif" font-size="94" font-weight="400" letter-spacing="23">SAFARIO</text>
-<text x="500" y="792" text-anchor="middle" fill="#c6c8ce" font-family="Arial,sans-serif" font-size="24" font-weight="400" letter-spacing="7">FINANCE</text>
-<circle cx="371" cy="784" r="5" fill="url(#gold)"/>
-<circle cx="629" cy="784" r="5" fill="url(#gold)"/>
-<text x="500" y="792" text-anchor="middle" fill="#c6c8ce" font-family="Arial,sans-serif" font-size="24" font-weight="400" letter-spacing="7">FINANCE  •  INVESTICE  •  MAJETEK</text>
+<text x="500" y="792" text-anchor="middle" fill="#c6c8ce" font-family="Arial,sans-serif" font-size="24" font-weight="400" letter-spacing="6">FINANCE  •  INVESTICE  •  MAJETEK</text>
 <!-- Small gold flare and dark flowing lower ribbons -->
 <path d="M350 846H650" stroke="#e0a947" stroke-width="3" opacity=".25" filter="url(#goldGlow)"/>
 <path d="M350 846H650" stroke="url(#gold)" stroke-width="1.5" opacity=".8"/>
