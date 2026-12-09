@@ -8,11 +8,6 @@
   "theme_color": "#0b1220",
   "description": "Osobní finance a majetek pod kontrolou.",
   "icons": [
-    {
-      "src": "./safario-icon.webp",
-      "sizes": "192x192",
-      "type": "image/webp",
-      "purpose": "any"
-    }
+    { "src": "./safario-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
