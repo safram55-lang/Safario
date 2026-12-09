@@ -110,3 +110,18 @@
 .welcome{margin-top:34px;padding-top:34px;padding-bottom:34px}
 .stats-grid{margin-top:20px;gap:16px}
 @media(max-width:700px){.topbar{height:82px;padding-top:4px}.topbar-title{font-size:18px}.welcome{margin-top:26px;padding:27px 20px}.stats-grid{margin-top:16px;gap:12px}}
+
+/* SAFARIO PIN entry layout refresh */
+.pin-lock-card{gap:12px;width:min(100%,390px);padding:30px 26px}
+.pin-lock-logo{width:118px;height:118px;margin:0 auto 2px;border-radius:24px;overflow:hidden;border:1px solid #d5ae5d;box-shadow:0 12px 36px #0007}
+.pin-lock-logo img{display:block;width:100%;height:100%;object-fit:cover}
+.pin-lock-brand{font:800 19px Manrope,sans-serif;letter-spacing:4px;color:#f2d89e;text-align:center}
+.pin-lock-card h2{font:700 19px Manrope,sans-serif;margin:4px 0 0}
+.pin-lock-card p{line-height:1.55;margin:0 auto 4px;max-width:290px}
+.pin-lock-card input{width:100%;text-align:center;font-size:20px;letter-spacing:8px;min-height:48px}
+.pin-lock-card .primary,.pin-lock-card .secondary{width:100%;justify-content:center;min-height:46px;font-size:12px}
+.topbar-heading{display:flex;flex-direction:column;gap:3px;min-width:0}
+.topbar-kicker{font-size:9px;font-weight:800;letter-spacing:3px;color:#d9bb7b}
+.topbar-title{font-size:clamp(18px,2.4vw,25px)}
+.auth-brand-icon{overflow:hidden}
+.auth-brand-icon img{width:100%;height:100%;object-fit:cover}
