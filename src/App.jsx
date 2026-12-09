@@ -273,7 +273,7 @@ function Dashboard({ user, onSignOut }) {
       <select className='pin-language' aria-label={tr('Jazyk aplikace','App language')} value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value='cs'>Čeština</option><option value='en'>English</option></select>
       <div className='pin-lock-logo'><img src={import.meta.env.BASE_URL + 'safario-icon.svg'} alt='SAFARIO'/></div>
       <div className='pin-lock-brand'>SAFARIO</div>
-      <h2>{hasPin ? tr('SAFARIO je uzamčeno','SAFARIO is locked') : tr('Zabezpečení SAFARIO','Secure SAFARIO')}</h2>
+      {!hasPin && <h2>{tr('Zabezpečení SAFARIO','Secure SAFARIO')}</h2>}
       <p>{hasPin ? tr('Zadej svůj čtyřmístný PIN.','Enter your four-digit PIN.') : tr('Vytvoř si čtyřmístný PIN pro přístup k financím.','Create a four-digit PIN to access your finances.')}</p>
       {!hasPin && <input autoFocus inputMode='numeric' maxLength='4' type='password' placeholder={tr('Nový 4místný PIN','New 4-digit PIN')} value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,4))}/>}
       {hasPin && <input autoFocus inputMode='numeric' maxLength='4' type='password' placeholder='••••' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,4))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>}
@@ -337,42 +337,53 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const lastAngleRef = useRef(null);
   const accumulatedRef = useRef(0);
   const heldRef = useRef(false);
+  const pointerIdRef = useRef(null);
   const isExpense = mode === 'otherExpenses';
   const angleAt = (event) => {
     const rect = knobRef.current.getBoundingClientRect();
     return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI;
   };
   const start = (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
+    if (timerRef.current) window.clearTimeout(timerRef.current);
     accumulatedRef.current = 0;
     lastAngleRef.current = angleAt(event);
+    pointerIdRef.current = event.pointerId;
     heldRef.current = false;
     setHeld(false);
     setAmount(0);
     setAngle(lastAngleRef.current);
     try { knobRef.current.setPointerCapture(event.pointerId); } catch {}
-    timerRef.current = window.setTimeout(() => { heldRef.current = true; setHeld(true); }, 350);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      heldRef.current = true;
+      setHeld(true);
+    }, 300);
   };
   const move = (event) => {
-    if (!timerRef.current && !heldRef.current) return;
-    if (!heldRef.current) return;
+    if (pointerIdRef.current !== event.pointerId || !heldRef.current || lastAngleRef.current === null) return;
     const nextAngle = angleAt(event);
     let delta = nextAngle - lastAngleRef.current;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
+    // Ignore tiny sensor jitter while keeping slow, deliberate turns precise.
+    if (Math.abs(delta) < 0.35) return;
     accumulatedRef.current += delta;
     lastAngleRef.current = nextAngle;
     setAngle(nextAngle);
-    setAmount(Math.round(Math.abs(accumulatedRef.current) / 8) * 100);
+    setAmount(Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
   };
-  const finish = () => {
+  const finish = (event) => {
+    if (event && pointerIdRef.current !== null && event.pointerId !== undefined && event.pointerId !== pointerIdRef.current) return;
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = null;
-    if (heldRef.current && accumulatedRef.current !== 0) {
-      const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 8) * 100);
+    if (heldRef.current && Math.abs(accumulatedRef.current) >= 2) {
+      const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 4) * 100);
       onCommit(accumulatedRef.current > 0 ? value : -value);
     }
     heldRef.current = false;
+    pointerIdRef.current = null;
     setHeld(false);
     lastAngleRef.current = null;
     accumulatedRef.current = 0;
@@ -385,13 +396,13 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const rotation = angle - (accumulatedRef.current >= 0 ? sweep : -sweep);
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>{tr('Podrž kolečko a otáčej prstem. Rozsvěcí se celý obvod podle otočení.','Press and rotate the dial. The illuminated arc follows your movement.')} {isExpense ? tr('Doprava přidává výdaje, doleva je snižuje.','Turn right to increase expenses, left to reduce them.') : tr('Doprava přidává příjmy, doleva je snižuje.','Turn right to increase income, left to reduce it.')}</p>
+    <p>{tr('Podrž kolečko a plynule otáčej prstem. Každý směr se počítá samostatně.','Hold the dial and rotate smoothly. Each direction is tracked separately.')} {isExpense ? tr('Doprava přidává výdaje, doleva je snižuje.','Turn right to increase expenses, left to reduce them.') : tr('Doprava přidává příjmy, doleva je snižuje.','Turn right to increase income, left to reduce it.')}</p>
     <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/><circle className='rotary-lit-arc' cx='50' cy='50' r='42' fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round' strokeDasharray={litLength+' '+(circumference-litLength)} transform={'rotate('+(rotation-90)+' 50 50)'}/></svg>
       <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>
     </button>
-    <small className='rotary-hint'>{tr('Každých 8° změní částku o 100 Kč. Uvolněním uložíš změnu.','Every 8° changes the amount by CZK 100. Release to save.')}</small>
+    <small className='rotary-hint'>{tr('Každé 4° změní částku o 100 Kč. Uvolněním uložíš změnu.','Every 4° changes the amount by CZK 100. Release to save.')}</small>
   </div>;
 }
 
