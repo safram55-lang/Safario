@@ -382,6 +382,7 @@ function Dashboard({ user, onSignOut }) {
 
 function RotaryAdjust({ label, mode, onCommit }) {
   const [amount, setAmount] = useState(0);
+  const [colorBaseAmount, setColorBaseAmount] = useState(0);
   const [held, setHeld] = useState(false);
   const [angle, setAngle] = useState(0);
   const knobRef = useRef(null);
@@ -415,6 +416,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
     stopTracking();
     const finalAmount = Math.round(accumulatedRef.current / 4) * 100;
     const shouldCommit = !cancelled && finalAmount >= 100;
+    if (shouldCommit) setColorBaseAmount(previous => Math.min(30000, previous + finalAmount));
     heldRef.current = false;
     pointerIdRef.current = null;
     lastAngleRef.current = null;
@@ -474,7 +476,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
 
   const sweep = Math.min(359.9, Math.max(0, angle % 360));
   // Keep the color progression monotonic across full revolutions; cap at 30,000 Kč.
-  const wheelProgress = Math.min(1, amount / 30000);
+  const wheelProgress = Math.min(1, (colorBaseAmount + amount) / 30000);
   const blendColor = (from, to, amount) => {
     const a = from.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
     const b = to.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
