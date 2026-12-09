@@ -25,10 +25,9 @@ const initial = {
 };
 
 function BrandSymbol({ size = 28 }) {
-  return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
-    <path d="M24 3.5 43 14.3v19.4L24 44.5 5 33.7V14.3L24 3.5Z" stroke="currentColor" strokeWidth="1.7" opacity=".8"/>
-    <path d="M30.8 13.5H22c-5.2 0-8.3 2.8-8.3 7 0 3.6 2.4 5.7 7.3 6.7l7 1.5c2.4.5 3.5 1.3 3.5 2.7 0 1.8-1.6 2.8-4.4 2.8H15.8" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="m27.5 8.8 7 4.1-7 4.1" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" opacity=".8"/>
+  return <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true">
+    <defs><linearGradient id="safarioGold" x1="15" y1="8" x2="86" y2="94" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF0B2"/><stop offset=".38" stopColor="#E9B94F"/><stop offset=".72" stopColor="#C78B24"/><stop offset="1" stopColor="#FFE49A"/></linearGradient></defs>
+    <path d="M79 17H43C24 17 14 27 14 42c0 13 9 20 26 25l23 7c9 3 13 6 13 11 0 7-7 11-18 11H17" stroke="url(#safarioGold)" strokeWidth="15" strokeLinecap="square" strokeLinejoin="round"/>
   </svg>;
 }
 
@@ -122,7 +121,8 @@ function Dashboard({ user, onSignOut }) {
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
   const [locked, setLocked] = useState(false);
-  const [unlockValue, setUnlockValue] = useState(''); 
+  const [unlockValue, setUnlockValue] = useState('');
+  const [language, setLanguage] = useState(() => localStorage.getItem('safario-language') || 'cs'); 
   const [apkUrl, setApkUrl] = useState('');
   const [releaseVersion, setReleaseVersion] = useState('');
   const importRef = useRef(null);
@@ -131,7 +131,7 @@ function Dashboard({ user, onSignOut }) {
     return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, '0')).join('');
   };
   const savePin = async () => {
-    if (!/^\d{6}$/.test(pinValue)) { setPinError('PIN musí mít přesně 6 číslic.'); return; }
+    if (!/^\d{4}$/.test(pinValue)) { setPinError('PIN musí mít přesně 6 číslic.'); return; }
     if (pinValue !== pinConfirm) { setPinError('Zadané PINy se neshodují.'); return; }
     localStorage.setItem('safario-pin-hash', await hashPin(pinValue));
     setPinValue(''); setPinConfirm(''); setPinError('PIN byl uložen v tomto zařízení.');
@@ -196,8 +196,8 @@ function Dashboard({ user, onSignOut }) {
   };
   const remove = (collection, id) => save({ ...data, [collection]: data[collection].filter(x => x.id !== id) });
 
-  if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'><BrandSymbol size={32}/></div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj šestimístný PIN.</p>
-    <input autoFocus inputMode='numeric' maxLength='6' type='password' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>
+  if (locked) return <div className='pin-lock'><div className='pin-lock-card'><div className='brand-mark'><BrandSymbol size={32}/></div><h2>SAFARIO je uzamčeno</h2><p>Zadej svůj čtyřmístný PIN.</p>
+    <input autoFocus inputMode='numeric' maxLength='4' type='password' value={unlockValue} onChange={e=>setUnlockValue(e.target.value.replace(/\D/g,'').slice(0,4))} onKeyDown={e=>{if(e.key==='Enter')unlockWithPin();}}/>
     <button className='primary' onClick={unlockWithPin}>Odemknout</button>{pinError&&<small>{pinError}</small>}</div></div>;
   return <div className="app-shell">
     <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
@@ -207,9 +207,8 @@ function Dashboard({ user, onSignOut }) {
       <div className="sidebar-bottom"><div className="profile"><div className="avatar">MŠ</div><div><b>Moje SAFARIO</b><small>Osobní účet</small></div></div><div className="privacy">Data jsou uložena pouze v tomto zařízení.</div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div><span className="eyebrow">OSOBNÍ FINANCE</span><h1>{page}</h1></div><div className="top-actions"><span className="status-dot"></span><span>{cloudStatus}</span><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
-      {page === 'Přehled' && <><section className="welcome"><div><span className="eyebrow gold">VÍTEJ V SAFARIO</span><h2>Měj svůj majetek<br/><em>pod kontrolou.</em></h2><p>Finance, nemovitosti a investice přehledně na jednom místě.</p></div><div className="welcome-symbol"><BrandSymbol size={150}/></div></section>
-        <section className="stats-grid">
+      <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="top-brandline"><h1>Měj svůj majetek pod kontrolou.</h1></div><div className="top-actions"><span className="status-dot"></span><span>{cloudStatus}</span><button className="secondary" onClick={async()=>{try{if(user.id==='local-only'){if(localStorage.getItem('safario-pin-hash'))setLocked(true);else setCloudStatus('Nejprve si nastav PIN v Nastavení');}else await onSignOut();}catch{setCloudStatus('Odhlášení se nepodařilo');}}}>Odhlásit</button></div></header>
+      {page === 'Přehled' && <><section className="stats-grid">
           <button className="stat-card" onClick={() => setActiveTile('mortgages')}><div className="stat-top"><span>HYPOTÉKY</span><Landmark size={18}/></div><b className="red">{money(data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b><small>Měsíční splátky – klikni pro detail</small></button>
           <button className="stat-card" onClick={() => setActiveTile('work')}><div className="stat-top"><span>PŘÍJEM ZE ZAMĚSTNÁNÍ</span><ArrowUpRight size={18}/></div><b className="green">{money(data.transactions.filter(x=>x.type==='income' && x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0))}</b><small>Příjem ze zaměstnání – klikni pro detail</small></button>
           <div className="panel" style={{gridColumn:'1 / -1',padding:14}}><div className="balance-line"><span>Zůstatek z práce po odečtení hypoték</span><b className={data.transactions.filter(x=>x.type==='income'&&x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0)-data.loans.reduce((s,x)=>s+Number(x.payment||0),0)>=0?'green':'red'}>{money(data.transactions.filter(x=>x.type==='income'&&x.group==='work').reduce((s,x)=>s+Number(x.amount||0),0)-data.loans.reduce((s,x)=>s+Number(x.payment||0),0))}</b></div></div>
@@ -226,7 +225,7 @@ function Dashboard({ user, onSignOut }) {
       {page === 'Nemovitosti' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">TVŮJ REALITNÍ MAJETEK</span><h3>Nemovitosti</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> Přidat nemovitost</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card" key={x.id}><Building2/><h3>{x.name}</h3><small>Odhadovaná hodnota</small><b>{money(x.value)}</b><div className="mini-line"><span>Nájem / měsíc</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>Dluh</span><strong>{money(x.debt)}</strong></div><button className="delete-link" onClick={() => remove('properties', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div></section>}
       {page === 'Úvěry' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">HYPOTÉKY A PŮJČKY</span><h3>Úvěry</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> Přidat úvěr</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card" key={x.id}><CreditCard/><h3>{x.name}</h3><small>Zbývající dluh</small><b>{money(x.balance)}</b><div className="mini-line"><span>Měsíční splátka</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={() => remove('loans', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadaný žádný úvěr."/>}</section>}
       {page === 'Investice' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">PORTFOLIO A REZERVY</span><h3>Investice a úspory</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> Přidat investici</button></div>{data.investments.length ? <div className="cards-grid">{data.investments.map(x => <div className="data-card" key={x.id}><TrendingUp/><h3>{x.name}</h3><small>Aktuální hodnota</small><b>{money(x.value)}</b><button className="delete-link" onClick={() => remove('investments', x.id)}><Trash2 size={14}/> Odebrat</button></div>)}</div> : <Empty text="Zatím nemáš zadané žádné investice."/>}</section>}
-      {page === 'Nastavení' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>Záloha všech dat</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>Obnovit ze zálohy</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>Zabezpečení aplikace – PIN</b><p>Nastav šestimístný PIN. Při odhlášení v místním režimu se aplikace uzamkne a data zůstanou v zařízení.</p></div><div className="pin-settings"><input inputMode="numeric" maxLength="6" type="password" placeholder="Nový 6místný PIN" value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,6))}/><input inputMode="numeric" maxLength="6" type="password" placeholder="Potvrdit PIN" value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,6))}/><button className="primary" onClick={savePin}>Uložit PIN</button>{pinError&&<small>{pinError}</small>}</div></div><div className="settings-card"><div><b>Aktualizace aplikace</b><p>Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>Zkontrolovat aktualizace</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>Stáhnout aktualizaci</button>}<button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
+      {page === 'Nastavení' && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">SPRÁVA A ZABEZPEČENÍ DAT</span><h3>Nastavení SAFARIO</h3></div></div><div className="settings-card"><div><b>Jazyk aplikace</b><p>Vyber jazyk rozhraní SAFARIO.</p></div><select value={language} onChange={e=>{setLanguage(e.target.value);localStorage.setItem('safario-language',e.target.value);}}><option value="cs">Čeština</option><option value="en">English</option></select></div><div className="settings-card"><div><b>Záloha všech dat</b><p>Ulož si nemovitosti, pohyby, úvěry i investice do souboru. Zálohu můžeš později obnovit.</p></div><button className="primary" onClick={exportBackup}>Stáhnout zálohu</button></div><div className="settings-card"><div><b>Obnovit ze zálohy</b><p>Načti dříve uložený soubor SAFARIO. Aktuální data v tomto zařízení budou nahrazena.</p></div><input ref={importRef} className="backup-file" type="file" accept="application/json,.json" onChange={e => importBackup(e.target.files?.[0])}/><button className="secondary" onClick={() => importRef.current?.click()}>Vybrat zálohu</button></div><div className="settings-card"><div><b>Zabezpečení aplikace – PIN</b><p>Nastav čtyřmístný PIN. Při odhlášení v místním režimu se aplikace uzamkne a data zůstanou v zařízení.</p></div><div className="pin-settings"><input inputMode="numeric" maxLength="4" type="password" placeholder="Nový 4místný PIN" value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,6))}/><input inputMode="numeric" maxLength="4" type="password" placeholder="Potvrdit PIN" value={pinConfirm} onChange={e=>setPinConfirm(e.target.value.replace(/\D/g,'').slice(0,4))}/><button className="primary" onClick={savePin}>Uložit PIN</button>{pinError&&<small>{pinError}</small>}</div></div><div className="settings-card"><div><b>Aktualizace aplikace</b><p>Zkontroluj, zda je pro SAFARIO dostupná nová verze pro Android. Pokud ano, stáhni instalační soubor a potvrď instalaci v telefonu.</p>{updateStatus && <small className="update-status">{updateStatus}</small>}</div><div className="update-actions"><button className="secondary" onClick={checkForUpdate}>Zkontrolovat aktualizace</button>{apkUrl && <button className="primary" onClick={downloadUpdate}>Stáhnout aktualizaci</button>}<button className="secondary" onClick={() => window.location.reload()}>Obnovit aplikaci</button></div></div><div className="privacy-note">Soukromí: tvoje data zůstávají uložená v tomto prohlížeči nebo zařízení. Zálohu uchovávej na bezpečném místě. Při přechodu na jiné zařízení ji bude potřeba přenést ručně.</div></section>}
       <footer>SAFARIO <span>•</span> Verze 0.2.0 <span>•</span> Tvoje finance. Tvoje kontrola.</footer>
     </main>
     <nav className="mobile-nav" aria-label="Hlavní navigace">{nav.map(([label, Icon]) => <button key={label} className={page === label ? 'selected' : ''} onClick={() => setPage(label)}><Icon size={19}/><span>{label === 'Nemovitosti' ? 'Majetek' : label}</span></button>)}</nav>
@@ -248,12 +247,12 @@ function Dashboard({ user, onSignOut }) {
 function RotaryAdjust({ label, mode, onCommit }) {
   const [amount, setAmount] = useState(0);
   const [held, setHeld] = useState(false);
-  const [rotation, setRotation] = useState(0);
+  const [angle, setAngle] = useState(-90);
   const knobRef = useRef(null);
   const timerRef = useRef(null);
   const lastAngleRef = useRef(null);
   const accumulatedRef = useRef(0);
-  const pointerRef = useRef(null);
+  const heldRef = useRef(false);
   const isExpense = mode === 'otherExpenses';
   const angleAt = (event) => {
     const rect = knobRef.current.getBoundingClientRect();
@@ -261,52 +260,55 @@ function RotaryAdjust({ label, mode, onCommit }) {
   };
   const start = (event) => {
     event.preventDefault();
-    pointerRef.current = { x: event.clientX, y: event.clientY };
     accumulatedRef.current = 0;
-    setAmount(0);
-    setRotation(0);
+    lastAngleRef.current = angleAt(event);
+    heldRef.current = false;
     setHeld(false);
-    knobRef.current?.setPointerCapture?.(event.pointerId);
-    timerRef.current = window.setTimeout(() => {
-      setHeld(true);
-      if (pointerRef.current && knobRef.current) {
-        const rect = knobRef.current.getBoundingClientRect();
-        lastAngleRef.current = Math.atan2(pointerRef.current.y - (rect.top + rect.height / 2), pointerRef.current.x - (rect.left + rect.width / 2)) * 180 / Math.PI;
-      }
-    }, 450);
+    setAmount(0);
+    setAngle(lastAngleRef.current);
+    try { knobRef.current.setPointerCapture(event.pointerId); } catch {}
+    timerRef.current = window.setTimeout(() => { heldRef.current = true; setHeld(true); }, 350);
   };
   const move = (event) => {
-    pointerRef.current = { x: event.clientX, y: event.clientY };
-    if (!held) return;
-    const angle = angleAt(event);
-    if (lastAngleRef.current !== null) {
-      let delta = angle - lastAngleRef.current;
-      if (delta > 180) delta -= 360;
-      if (delta < -180) delta += 360;
-      accumulatedRef.current += delta;
-      setRotation(accumulatedRef.current);
-      setAmount(Math.round(Math.abs(accumulatedRef.current) / 12) * 100);
-    }
-    lastAngleRef.current = angle;
+    if (!timerRef.current && !heldRef.current) return;
+    if (!heldRef.current) return;
+    const nextAngle = angleAt(event);
+    let delta = nextAngle - lastAngleRef.current;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    accumulatedRef.current += delta;
+    lastAngleRef.current = nextAngle;
+    setAngle(nextAngle);
+    setAmount(Math.round(Math.abs(accumulatedRef.current) / 8) * 100);
   };
   const finish = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    if (held && amount !== 0) onCommit(isExpense ? -Math.abs(amount) : Math.abs(amount));
+    timerRef.current = null;
+    if (heldRef.current && accumulatedRef.current !== 0) {
+      const value = Math.max(100, Math.round(Math.abs(accumulatedRef.current) / 8) * 100);
+      onCommit(isExpense ? -value : value);
+    }
+    heldRef.current = false;
     setHeld(false);
     lastAngleRef.current = null;
-    pointerRef.current = null;
+    accumulatedRef.current = 0;
     setAmount(0);
-    setRotation(0);
+    setAngle(-90);
   };
+  const radius = 72;
+  const radians = (angle - 90) * Math.PI / 180;
+  const dotX = 50 + Math.cos(radians) * radius;
+  const dotY = 50 + Math.sin(radians) * radius;
   return <div className='rotary-adjust'>
     <b>{label}</b>
-    <p>Podrž kolečko 0,5 sekundy a otáčej prstem. Směr otáčení určuje pohyb kolečka; {isExpense ? 'výdaj se vždy odečte.' : 'příjem se vždy přičte.'}</p>
-    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} aria-label='Podrž a otáčej pro změnu částky'>
-      <span className='rotary-indicator' style={{ transform: 'rotate(' + rotation + 'deg)' }}><i /></span>
+    <p>Podrž kolečko a pohybuj prstem po obvodu. {isExpense ? 'Výdaj se vždy odečte.' : 'Příjem se vždy přičte.'}</p>
+    <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label='Podrž a otáčej pro změnu částky'>
+      <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/><circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/></svg>
+      <span className='rotary-dot' style={{left:dotX+'%',top:dotY+'%'}}/>
       <strong>{amount===0?'0 Kč':(isExpense?'−':'+')+money(amount)}</strong>
       <small>{held?'Otáčej…':'Podrž a otáčej'}</small>
     </button>
-    <small className='rotary-hint'>Každých 12° změní částku o 100 Kč. Uvolněním uložíš změnu.</small>
+    <small className='rotary-hint'>Každých 8° změní částku o 100 Kč. Uvolněním uložíš změnu.</small>
   </div>;
 }
 
