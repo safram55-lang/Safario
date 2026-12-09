@@ -278,3 +278,73 @@ form:has(.auth-header){
 .pin-lock-logo:before{inset:0;filter:blur(22px);background:radial-gradient(circle,rgba(225,177,89,.12),rgba(22,52,84,.05) 48%,transparent 73%)}
 .pin-lock-logo{background:transparent !important}
 .auth-header:before{background:radial-gradient(ellipse,rgba(225,177,89,.15) 0%,rgba(38,77,115,.07) 47%,transparent 78%)}
+
+
+/* Seamless logo placement: fade the square artwork into the same app canvas */
+.safario-splash,
+.pin-lock{
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(198,151,73,.10) 0%, rgba(25,48,72,.25) 35%, transparent 68%),
+    radial-gradient(ellipse at 50% 16%, #1b2b40 0%, #0d1928 48%, #080e19 100%) !important;
+}
+.splash-full-logo,
+.pin-lock-logo{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  isolation:isolate;
+}
+.splash-full-logo img,
+.pin-lock-logo img,
+.auth-full-logo{
+  mix-blend-mode:screen !important;
+  -webkit-mask-image:radial-gradient(ellipse 83% 86% at 50% 49%, #000 73%, rgba(0,0,0,.94) 82%, rgba(0,0,0,.55) 92%, transparent 100%);
+  mask-image:radial-gradient(ellipse 83% 86% at 50% 49%, #000 73%, rgba(0,0,0,.94) 82%, rgba(0,0,0,.55) 92%, transparent 100%);
+  -webkit-mask-repeat:no-repeat;
+  mask-repeat:no-repeat;
+}
+.splash-full-logo{
+  width:min(92vw,460px);
+  max-height:88vh;
+  filter:drop-shadow(0 13px 25px rgba(0,0,0,.22)) drop-shadow(0 0 25px rgba(218,169,86,.12)) !important;
+}
+.pin-lock-card{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+}
+.pin-lock-logo{
+  width:min(100%,300px);
+  max-height:32vh;
+  margin:0 auto 4px;
+  overflow:visible !important;
+}
+.pin-lock-logo:before{
+  inset:10% !important;
+  background:radial-gradient(circle,rgba(218,169,86,.10),rgba(22,52,84,.05) 48%,transparent 73%) !important;
+  filter:blur(25px) !important;
+}
+.pin-lock-logo img{
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.20)) !important;
+}
+.auth-header{
+  min-height:0 !important;
+  margin:0 0 12px !important;
+  padding:0 !important;
+}
+.auth-full-logo{
+  width:min(100%,275px) !important;
+  max-height:250px;
+  filter:drop-shadow(0 10px 22px rgba(0,0,0,.20)) !important;
+}
+form:has(.auth-header){
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:18px 22px !important;
+}
+@media(max-height:740px){
+  .pin-lock-logo{width:min(100%,230px);max-height:27vh}
+  .auth-full-logo{width:min(100%,220px) !important;max-height:205px}
+}
