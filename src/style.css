@@ -92,3 +92,11 @@
 .rotary-knob.held .rotary-dot{width:18px;height:18px;box-shadow:0 0 0 7px #e7bd5a35,0 0 25px #f5ca62}
 .rotary-knob strong,.rotary-knob small{position:relative;z-index:3;pointer-events:none}
 @media(max-width:700px){.topbar{gap:9px}.top-brandline h1{font-size:17px;max-width:210px}.top-actions{gap:5px}}
+
+.biometry-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #29394e}
+.biometry-row>div{display:flex;flex-direction:column;gap:4px}
+.biometry-row b{font-size:11px;color:#e8c987}
+.biometry-row small{font-size:10px;color:#8796aa;line-height:1.4}
+.splash-logo{width:112px;height:112px;border-radius:25px;overflow:hidden;border:1px solid #d5ae5d;background:#07172c;box-shadow:0 0 40px #d9a83b35;display:grid;place-items:center}
+.splash-logo img{width:100%;height:100%;object-fit:cover}
+.splash-orbit{width:132px;height:132px}
