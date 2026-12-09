@@ -388,19 +388,24 @@ function RotaryAdjust({ label, mode, onCommit }) {
   const sweep = Math.min(359.9, Math.abs(angle));
   const direction = angle < 0 ? -1 : 1;
   const endRadians = (-90 + direction * sweep) * Math.PI / 180;
-  const endX = 50 + 42 * Math.cos(endRadians);
-  const endY = 50 + 42 * Math.sin(endRadians);
-  const arcPath = sweep < 0.1 ? '' : `M 50 8 A 42 42 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${endX} ${endY}`;
+  const endX = 50 + 36 * Math.cos(endRadians);
+  const endY = 50 + 36 * Math.sin(endRadians);
+  const arcPath = sweep < 0.1 ? '' : `M 50 14 A 36 36 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${endX} ${endY}`;
+  const outerRadians = (90 + direction * sweep) * Math.PI / 180;
+  const outerX = 50 + 46 * Math.cos(outerRadians);
+  const outerY = 50 + 46 * Math.sin(outerRadians);
+  const outerArc = sweep < 0.1 ? '' : `M 50 96 A 46 46 0 ${sweep > 180 ? 1 : 0} ${direction > 0 ? 1 : 0} ${outerX} ${outerY}`;
   return <div className='rotary-adjust'>
     <b>{label}</b>
     <p>{tr('Nula je nahoře. Přidrž kolečko a pohybuj myší po jeho obvodu. Zvýraznění přesně sleduje její polohu.','Zero is at the top. Hold the dial and move the pointer around its edge. The highlight follows its position exactly.')} {isExpense ? tr('Po směru hodinových ručiček přidáváš výdaje, proti směru je snižuješ.','Clockwise increases expenses; counterclockwise decreases them.') : tr('Po směru hodinových ručiček přidáváš příjmy, proti směru je snižuješ.','Clockwise increases income; counterclockwise decreases them.')}</p>
     <button ref={knobRef} type='button' className={held?'rotary-knob held':'rotary-knob'} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish} aria-label={tr('Podrž a otáčej pro změnu částky','Hold and rotate to adjust the amount')}>
       <svg className='rotary-track' viewBox='0 0 100 100' aria-hidden='true'>
-        <circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='2'/>
-        <circle cx='50' cy='50' r='42' fill='none' stroke='#d9bb7b' strokeWidth='1' strokeDasharray='2 5' opacity='.55'/>
-        {sweep > 0.1 && <path d={arcPath} fill='none' stroke='#ffd875' strokeWidth='5' strokeLinecap='round'/>}
+        <circle cx='50' cy='50' r='46' fill='none' stroke='#34465a' strokeWidth='2' opacity='.55'/>
+        <circle cx='50' cy='50' r='42' fill='none' stroke='#3b4d63' strokeWidth='1.5' opacity='.55'/>
+        {sweep > 0.1 && <path d={outerArc} fill='none' stroke='#d9ad58' strokeWidth='2.5' strokeLinecap='round' opacity='.24'/>}
+        {sweep > 0.1 && <path d={arcPath} fill='none' stroke='#ffd875' strokeWidth='4.5' strokeLinecap='round'/>}
         {held && <circle cx={endX} cy={endY} r='3.2' fill='#fff0b3' stroke='#ffd875' strokeWidth='1.5'/>}
-        <circle cx='50' cy='8' r='2.5' fill='#f4d58e'/>
+        <circle cx='50' cy='14' r='2' fill='#a68b57' opacity='.75'/>
       </svg>
       <strong>{amount===0?'0 Kč':(accumulatedRef.current<0?'−':'+')+money(amount)}</strong>
       <small>{held?tr('Otáčej…','Rotate…'):tr('Podrž a otáčej','Hold and rotate')}</small>
