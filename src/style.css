@@ -605,3 +605,66 @@ form:has(.auth-header){
   .pin-lock-logo{width:min(100%,235px)!important;max-height:28vh}
   .auth-full-logo{width:min(100%,225px)!important;max-height:205px}
 }
+
+
+/* SAFARIO brand and full-surface blue-to-gold rotary finish */
+.topbar-brand{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:30px;
+  color:#e8c987;
+  font:800 10px/1 Manrope,sans-serif;
+  letter-spacing:2.6px;
+}
+.topbar-brand img{
+  display:block;
+  width:30px;
+  height:30px;
+  object-fit:contain;
+  flex:0 0 30px;
+  mix-blend-mode:normal!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+}
+.splash-full-logo{
+  width:min(92vw,480px)!important;
+  height:auto!important;
+  aspect-ratio:auto!important;
+  max-height:76vh;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+.splash-full-logo img{
+  display:block;
+  width:100%;
+  height:auto!important;
+  max-height:76vh;
+  object-fit:contain!important;
+  object-position:center;
+  background:transparent!important;
+  mix-blend-mode:normal!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+}
+.pin-lock-logo img,.auth-full-logo{
+  object-fit:contain!important;
+  background:transparent!important;
+  mix-blend-mode:normal!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+}
+.rotary-knob{
+  border-width:2px!important;
+  background-clip:padding-box!important;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .15s ease!important;
+}
+.rotary-knob .rotary-track circle,
+.rotary-knob .rotary-track path{
+  transition:stroke .18s ease,opacity .18s ease,filter .18s ease!important;
+}
+@media(max-width:700px){
+  .topbar-brand img{width:27px;height:27px;flex-basis:27px}
+}
