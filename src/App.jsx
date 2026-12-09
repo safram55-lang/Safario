@@ -3,23 +3,29 @@ import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, P
 
 const money = (n) => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
 const initial = {
-  transactions: [
-    { id: 1, title: 'Nájem – byt 1', type: 'income', amount: 16000, date: '2026-12-01', category: 'Nájem' },
-    { id: 2, title: 'Nájem – byt 2', type: 'income', amount: 12000, date: '2026-12-01', category: 'Nájem' },
-    { id: 3, title: 'Splátka hypotéky', type: 'expense', amount: 18500, date: '2026-12-05', category: 'Bydlení' }
-  ],
-  properties: [
-    { id: 1, name: 'Byt 1', value: 0, rent: 16000, debt: 0 },
-    { id: 2, name: 'Byt 2', value: 0, rent: 12000, debt: 0 },
-    { id: 3, name: 'Dům', value: 0, rent: 0, debt: 0 }
-  ],
+  transactions: [],
+  properties: [],
   loans: [],
   investments: []
 };
 
 function loadData() {
-  try { return { ...initial, ...JSON.parse(localStorage.getItem('safario-data') || '{}') }; }
-  catch { return initial; }
+  try {
+    const saved = JSON.parse(localStorage.getItem('safario-data') || '{}');
+    const data = { ...initial, ...saved };
+    // Remove only the original demo records shipped with early SAFARIO versions.
+    data.transactions = (data.transactions || []).filter(x => !(
+      (x.id === 1 && x.title === 'Nájem – byt 1') ||
+      (x.id === 2 && x.title === 'Nájem – byt 2') ||
+      (x.id === 3 && x.title === 'Splátka hypotéky')
+    ));
+    data.properties = (data.properties || []).filter(x => !(
+      (x.id === 1 && x.name === 'Byt 1' && Number(x.rent) === 16000) ||
+      (x.id === 2 && x.name === 'Byt 2' && Number(x.rent) === 12000) ||
+      (x.id === 3 && x.name === 'Dům' && Number(x.rent) === 0)
+    ));
+    return data;
+  } catch { return initial; }
 }
 
 export default function App() {
