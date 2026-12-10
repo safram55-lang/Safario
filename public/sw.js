@@ -1,4 +1,4 @@
-const CACHE = 'safario-shell-v3';
+const CACHE = 'safario-shell-v4';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
