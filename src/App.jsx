@@ -317,12 +317,17 @@ function Dashboard({ user, onSignOut }) {
   };
   const downloadUpdate = async () => {
     if (!apkUrl) return;
+    const isElectron = navigator.userAgent.includes('Electron');
     try {
       await Browser.open({ url: apkUrl, presentationStyle: 'popover' });
-      setUpdateStatus(tr('Otevřel se prohlížeč Androidu. Stáhni APK a potvrď instalaci. Pokud Android nabídne blokování instalace, povol instalaci z tohoto zdroje.','Android browser opened. Download the APK and confirm installation. If Android blocks the install, allow installs from this source.'));
+      setUpdateStatus(isElectron
+        ? tr('Otevřel se odkaz na instalátor Windows. Stáhni soubor .exe, zavři SAFARIO a spusť instalaci.','The Windows installer link is open. Download the .exe file, close SAFARIO and run the installer.')
+        : tr('Otevřel se prohlížeč Androidu. Stáhni APK a potvrď instalaci. Pokud Android nabídne blokování instalace, povol instalaci z tohoto zdroje.','Android browser opened. Download the APK and confirm installation. If Android blocks the install, allow installs from this source.'));
     } catch {
       window.location.href = apkUrl;
-      setUpdateStatus(tr('Otevírám stažení APK. Po stažení klepni na soubor a potvrď instalaci.','Opening APK download. After downloading, tap the file and confirm installation.'));
+      setUpdateStatus(isElectron
+        ? tr('Stahuji instalátor Windows. Po stažení zavři SAFARIO a spusť soubor .exe.','Downloading the Windows installer. After downloading, close SAFARIO and run the .exe file.')
+        : tr('Otevírám stažení APK. Po stažení klepni na soubor a potvrď instalaci.','Opening APK download. After downloading, tap the file and confirm installation.'));
     }
   };
   const resetAllData = async () => {
