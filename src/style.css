@@ -956,3 +956,13 @@ form:has(.auth-header){
 .oil-database-link:hover{background:#1b3a35;border-color:#77b99a}
 .broker-chip{display:inline-flex;align-items:center;gap:5px;text-decoration:none!important;transition:transform .16s,filter .16s}
 .broker-chip:hover{transform:translateY(-1px);filter:brightness(1.13)}
+
+/* Consistent SAFARIO controls and aligned vehicle actions */
+select{color:#f0d99f!important;background:linear-gradient(145deg,#1b2b40,#111d2c)!important;border:1px solid #53677f!important;border-radius:9px!important;color-scheme:dark}
+select option{background:#142236;color:#f0d99f}
+form:has(.auth-header) input{display:block;width:100%;padding:12px;margin-top:6px;background:#0c1726;border:1px solid #43536a;border-radius:8px;color:#fff}
+form:has(.auth-header) label{display:block;margin-top:14px;font-size:12px;color:#c5d0df}
+.car-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.car-actions .secondary{min-width:0;white-space:normal;min-height:40px;justify-content:center;text-align:center;padding:9px 10px}
+.data-card .delete-link{margin-top:5px}
+
