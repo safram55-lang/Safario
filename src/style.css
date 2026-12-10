@@ -928,3 +928,13 @@ form:has(.auth-header){
 .settings-card select option,.pin-language option{background:#142236;color:#f0d99f}
 .money-meter-head strong{font-variant-numeric:tabular-nums}
 .money-meter-track i{will-change:width}
+
+
+/* Reliable native date picker with an explicit calendar trigger */
+.date-picker-wrap{display:flex;align-items:center;gap:8px;width:100%}
+.date-picker-wrap input[type=date]{flex:1;min-width:0;color-scheme:dark;cursor:pointer}
+.date-picker-trigger{flex:0 0 auto;min-height:40px;padding:0 12px;border:1px solid #9a7d49;border-radius:8px;background:#1a2a3c;color:#f0d99f;font-size:11px;font-weight:800;cursor:pointer}
+.date-picker-trigger:hover{background:#263b52;border-color:#e0bd72}
+.field-date-label{display:block}
+.field-date-label .date-picker-wrap{margin-top:7px}
+.property-card-click a{display:inline-flex;color:#e5c987;text-decoration:underline;font-size:12px;padding:7px 0}
