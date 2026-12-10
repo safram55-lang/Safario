@@ -611,10 +611,26 @@ function Field({ label, name, type='text', form, setForm, required=false }) { co
 function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
 function ProgressMeter({ label, value, tone = 'income' }) {
   const amount = Math.max(0, Number(value) || 0);
-  const percent = Math.min(100, amount / 300000 * 100);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame;
+    let start = null;
+    const duration = 2400;
+    const animate = timestamp => {
+      if (start === null) start = timestamp;
+      const progress = Math.min(1, (timestamp - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setShown(Math.round(amount * eased));
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+    setShown(0);
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [amount]);
+  const percent = Math.min(100, shown / 300000 * 100);
   return <div className={'money-meter '+tone}>
-    <div className="money-meter-head"><span>{label}</span><strong>{money(amount)}</strong></div>
-    <div className="money-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="300000" aria-valuenow={Math.min(300000, amount)}><i style={{width:percent+'%'}}/></div>
+    <div className="money-meter-head"><span>{label}</span><strong>{money(shown)}</strong></div>
+    <div className="money-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="300000" aria-valuenow={Math.min(300000, shown)}><i style={{width:percent+'%'}}/></div>
     <div className="money-meter-scale"><span>0 Kč</span><span>{tr('Cíl 300 000 Kč','Scale 300,000 CZK')}{amount>300000?' · '+tr('nad limitem','above scale'):''}</span><span>300 000 Kč</span></div>
   </div>;
 }
