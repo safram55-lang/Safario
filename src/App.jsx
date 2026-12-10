@@ -277,7 +277,8 @@ function Dashboard({ user, onSignOut }) {
     setUpdateStatus(tr('Kontroluji dostupnou verzi…','Checking for an available version…'));
     setApkUrl('');
     try {
-      if ('serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
+      const isElectron = navigator.userAgent.includes('Electron');
+      if ('serviceWorker' in navigator && !Capacitor.isNativePlatform() && !isElectron) {
         const registration = await navigator.serviceWorker.getRegistration();
         if (registration) await registration.update();
         const waiting = registration?.waiting;
@@ -285,14 +286,17 @@ function Dashboard({ user, onSignOut }) {
         setUpdateStatus(tr('Kontrola webové verze dokončena. Pokud je připravena nová verze, aplikace se sama obnoví.','Web version check completed. If a new version is ready, the app will refresh automatically.'));
         return;
       }
-      const response = await fetch('https://api.github.com/repos/safram55-lang/Safario/releases/latest', { cache: 'no-store' });
+      const releaseUrl = isElectron
+        ? 'https://api.github.com/repos/safram55-lang/Safario/releases/tags/windows-latest'
+        : 'https://api.github.com/repos/safram55-lang/Safario/releases/latest';
+      const response = await fetch(releaseUrl, { cache: 'no-store' });
       if (!response.ok) throw new Error(tr('Zatím není zveřejněna instalační verze.','No installable version has been published yet.'));
       const release = await response.json();
-      if (!String(release.body || '').includes('SAFARIO_SIGNED_RELEASE')) throw new Error(tr('Aktualizace APK zatím nejsou připravené. Nejprve je potřeba nastavit trvalý podpis aplikace.','APK updates are not ready yet. A permanent app signing key must be configured first.'));
-      const apk = (release.assets || []).find(asset => asset.name.endsWith('.apk'));
-      if (!apk) throw new Error(tr('Vydání zatím neobsahuje instalační APK.','The release does not contain an APK installer yet.'));
+      if (!isElectron && !String(release.body || '').includes('SAFARIO_SIGNED_RELEASE')) throw new Error(tr('Aktualizace APK zatím nejsou připravené. Nejprve je potřeba nastavit trvalý podpis aplikace.','APK updates are not ready yet. A permanent app signing key must be configured first.'));
+      const installer = (release.assets || []).find(asset => isElectron ? asset.name.endsWith('.exe') : asset.name.endsWith('.apk'));
+      if (!installer) throw new Error(tr('Vydání zatím neobsahuje instalační soubor.','The release does not contain an installer yet.'));
       setReleaseVersion(release.name || release.tag_name);
-      setApkUrl(apk.browser_download_url);
+      setApkUrl(installer.browser_download_url);
       setUpdateStatus(tr('Je dostupná verze ','Version available: ') + (release.name || release.tag_name) + '.');
     } catch (error) {
       setUpdateStatus(error.message || tr('Aktualizaci se nepodařilo ověřit. Zkus to znovu.','Could not check for updates. Try again.'));
