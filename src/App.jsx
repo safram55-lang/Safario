@@ -65,10 +65,10 @@ function normalizeRotaryData(data) {
     properties = [
       {
         id: 'property-house-zelezna',
-        name: 'Rodinný dům – Železná u Berouna',
-        address: 'Železná u Berouna',
+        name: 'Rodinný dům – Železná 80',
+        address: 'Železná 80, Železná u Berouna',
         parcel: '',
-        value: 0,
+        value: 16000000,
         rent: 0,
         debt: 3840000,
         notes: 'Dvoupodlažní dům; zastavěná plocha 85 m²; obytná plocha přibližně 145 m²; 3 ložnice; 2 koupelny. Plánovaný budoucí nájem přibližně 32 000 Kč/měs. je pouze dřívější odhad a není započítán do současných příjmů.'
@@ -95,7 +95,11 @@ function normalizeRotaryData(data) {
       }
     ];
   }
-  // Existing user data is never overwritten. Only the fresh-account seed receives the known property links.
+  // Apply the user's confirmed house estimate only when the old seed still has no value.
+  properties = properties.map(property => property.id === 'property-house-zelezna' && Number(property.value || 0) === 0
+    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: 16000000 }
+    : property);
+  // Existing user-entered property values are preserved.
   if (!propertyDemoSeeded && loans.length === initial.loans.length) {
     loans = loans.map((loan, index) => ({ ...loan, propertyId: loan.propertyId || initial.loans[index]?.propertyId }));
   }
@@ -786,7 +790,7 @@ function RotaryAdjust({ label, mode, onCommit }) {
 }
 
 function Stat({ label, value, icon: Icon, note }) { return <div className="stat-card"><div className="stat-top"><span>{label}</span><Icon size={18}/></div><b>{value}</b><small>{note}</small></div>; }
-function Field({ label, name, type='text', form, setForm, required=false }) { const numeric=type==='number'; const date=type==='date'; return <label className={numeric?'field-number-label':date?'field-date-label':''}>{label}{numeric ? <span className="number-field-wrap"><input required={required} type="number" value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/><span className="number-stepper"><button type="button" className="step-add" aria-label="Přidat částku" title="Přidat částku" onClick={()=>setForm({...form,[name]:String((Number(form[name])||0)+1)})}><Plus size={14}/></button><button type="button" className="step-subtract" aria-label="Ubrat částku" title="Ubrat částku" onClick={()=>setForm({...form,[name]:String(Math.max(0,(Number(form[name])||0)-1))})}><Minus size={14}/></button></span></span> : date ? <span className="date-picker-wrap"><input required={required} type="date" value={form[name] || ''} onChange={e=>setForm({...form,[name]:e.target.value})} onClick={e=>{try{e.currentTarget.showPicker?.();}catch{}}}/><button type="button" className="date-picker-trigger" aria-label="Otevřít kalendář" onClick={e=>{const input=e.currentTarget.previousElementSibling;try{input.showPicker?.();}catch{input.focus();}}}>Kalendář</button></span> : <input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/>}</label>; }
+function Field({ label, name, type='text', form, setForm, required=false }) { const date=type==='date'; return <label className={date?'field-date-label':''}>{label}{date ? <span className="date-picker-wrap"><input required={required} type="date" value={form[name] || ''} onChange={e=>setForm({...form,[name]:e.target.value})} onClick={e=>{try{e.currentTarget.showPicker?.();}catch{}}}/><button type="button" className="date-picker-trigger" aria-label="Otevřít kalendář" onClick={e=>{const input=e.currentTarget.previousElementSibling;try{input.showPicker?.();}catch{input.focus();}}}>Kalendář</button></span> : <input required={required} type={type} value={form[name] ?? ''} onChange={e => setForm({...form,[name]:e.target.value})}/>}</label>; }
 function Empty({ text }) { return <div className="empty"><PiggyBank size={28}/><p>{text}</p></div>; }
 function ProgressMeter({ label, value, tone = 'income' }) {
   const amount = Math.max(0, Number(value) || 0);
