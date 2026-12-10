@@ -938,3 +938,21 @@ form:has(.auth-header){
 .field-date-label{display:block}
 .field-date-label .date-picker-wrap{margin-top:7px}
 .property-card-click a{display:inline-flex;color:#e5c987;text-decoration:underline;font-size:12px;padding:7px 0}
+
+
+/* Consistent dark form controls, including notes and long text fields */
+.modal textarea,.modal input:not([type="checkbox"]):not([type="file"]),.modal select{
+  color:#e7edf5!important;
+  background:linear-gradient(145deg,#172638,#101b29)!important;
+  border:1px solid #3b5068!important;
+  border-radius:9px!important;
+  box-shadow:inset 0 1px 3px #0003;
+}
+.modal textarea{width:100%;min-height:96px;padding:12px 13px!important;line-height:1.55;resize:vertical;font:500 13px/1.55 Inter,system-ui,sans-serif}
+.modal textarea::placeholder,.modal input::placeholder{color:#7f91a7!important}
+.modal textarea:focus,.modal input:focus,.modal select:focus{outline:none!important;border-color:#c5a15d!important;box-shadow:0 0 0 3px #c5a15d22,inset 0 1px 3px #0003!important}
+.modal label{gap:7px}
+.oil-database-link{display:inline-flex;align-items:center;gap:7px;margin:2px 0 12px;padding:9px 12px;border:1px solid #557b6b;border-radius:9px;background:#142b29;color:#a6e0c3!important;font-size:11px;font-weight:800;text-decoration:none}
+.oil-database-link:hover{background:#1b3a35;border-color:#77b99a}
+.broker-chip{display:inline-flex;align-items:center;gap:5px;text-decoration:none!important;transition:transform .16s,filter .16s}
+.broker-chip:hover{transform:translateY(-1px);filter:brightness(1.13)}
