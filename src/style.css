@@ -835,3 +835,42 @@ form:has(.auth-header){
 .loan-detail-grid b{font-size:14px;color:#f0d99f;overflow-wrap:anywhere}
 .demo-note{width:100%;margin:0;padding:11px 13px;border:1px dashed #927746;border-radius:9px;color:#d9c18e;font-size:11px;line-height:1.5}
 @media(max-width:600px){.quick-add-actions{grid-template-columns:1fr}.loan-ring{width:184px;height:184px}.loan-ring>div{width:150px;height:150px}.loan-detail-grid{grid-template-columns:1fr}.loan-detail-grid>div{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.loan-detail-grid b{text-align:right}}
+
+
+/* Restore the separate income/expense summary cards and keep add as a compact round control */
+.stats-quick-add{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;margin-top:-5px;margin-bottom:-2px}
+.mini-add-circle{width:34px;height:34px;min-width:34px;border-radius:50%;display:grid;place-items:center;border:1px solid #9a7d49;background:linear-gradient(145deg,#26394d,#111d2c);color:#e8c987;cursor:pointer;box-shadow:0 3px 12px #0004;transition:transform .18s,border-color .18s,background .18s}
+.mini-add-circle:hover{transform:rotate(90deg) scale(1.08);border-color:#e4c47d;background:#30445a}
+.mini-add-circle:focus-visible{outline:2px solid #e4c47d;outline-offset:3px}
+.rotary-manual-entry{width:min(100%,360px);display:flex;flex-direction:column;gap:10px;margin:15px auto 8px;padding:13px;border:1px solid #34465c;border-radius:11px;background:#101c2b}
+.rotary-manual-entry label{display:flex;flex-direction:column;gap:7px;color:#aab9ca;font-size:11px;font-weight:700}
+.rotary-manual-entry input{width:100%;min-height:43px;padding:10px 12px;border:1px solid #40536a;border-radius:8px;background:#0b1522;color:#f2e5c9;font:700 16px Manrope;outline:none}
+.rotary-manual-entry input:focus{border-color:#d8b66d;box-shadow:0 0 0 3px #d8b66d22}
+.rotary-manual-entry button{width:100%;min-height:42px}
+.rotary-manual-entry button:disabled{opacity:.42;cursor:not-allowed}
+.investment-ring-button{border:0;padding:0;color:inherit;cursor:pointer;appearance:none;transition:transform .2s,filter .2s}
+.investment-ring-button:hover,.investment-ring-button:focus-visible{transform:scale(1.045);filter:drop-shadow(0 0 10px #d8b66d55);outline:2px solid #d8b66d;outline-offset:4px}
+.broker-detail-backdrop{z-index:120}
+.broker-detail-modal{width:min(560px,calc(100vw - 28px));max-height:min(86vh,760px);overflow-y:auto}
+.broker-detail-summary{display:flex;align-items:center;justify-content:center;gap:24px;padding:10px 0 20px}
+.broker-detail-summary>div:last-child{display:flex;flex-direction:column;gap:7px}
+.broker-detail-summary>div:last-child strong{font:800 25px Manrope;color:#f1d89e}
+.broker-detail-summary>div:last-child b{font-size:14px;color:#d9e3ef}
+.broker-detail-summary>div:last-child small{font-size:10px;color:#91a2b7}
+.broker-detail-ring{width:150px;height:150px;flex:0 0 150px}
+.broker-detail-ring>div{width:112px;height:112px}
+.broker-detail-heading{margin:12px 0 8px;color:#e8d7b2;font:700 13px Manrope}
+.broker-share-row{display:grid;grid-template-columns:110px minmax(40px,1fr) 58px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #29394d}
+.broker-share-row>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.broker-share-row b{font-size:11px;color:#e5edf6}
+.broker-share-row small{font-size:9px;color:#91a2b7}
+.broker-share-row>strong{text-align:right;font-size:11px;color:#e8d6ad}
+.broker-share-track{height:8px;border-radius:20px;background:#29394d;overflow:hidden}
+.broker-share-track i{height:100%;display:block;border-radius:20px;transition:width .25s ease}
+.broker-detail-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #29394d}
+.broker-detail-item>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.broker-detail-item b{font-size:11px;color:#e5edf6}
+.broker-detail-item small{font-size:9px;color:#91a2b7}
+.broker-detail-item>strong{font-size:11px;color:#e8d6ad;white-space:nowrap}
+@media(max-width:800px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.broker-detail-summary{gap:14px}.broker-detail-ring{width:118px;height:118px;flex-basis:118px}.broker-detail-ring>div{width:88px;height:88px}.broker-detail-summary>div:last-child strong{font-size:19px}.broker-share-row{grid-template-columns:84px minmax(30px,1fr) 48px;gap:7px}}
