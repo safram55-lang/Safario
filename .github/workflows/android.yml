@@ -30,7 +30,7 @@ jobs:
       - name: Read app version
         id: app-version
         run: |
-          APP_VERSION=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          APP_VERSION=$(node -p "require('./package.json').version.split('.').slice(0,3).join('.')")
           echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
       - name: Verify Supabase configuration
         run: test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY"
