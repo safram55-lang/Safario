@@ -35,6 +35,8 @@ jobs:
         run: npx cap add android
       - name: Set Android version code
         run: sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+      - name: Sync Android project
+        run: npx cap sync android
       - name: Apply SAFARIO launcher icon
         run: |
           sudo apt-get update
@@ -69,8 +71,21 @@ jobs:
           </adaptive-icon>
           EOF
           cp android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
-      - name: Sync Android project
-        run: npx cap sync android
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          android = "{http://schemas.android.com/apk/res/android}"
+          app = tree.getroot().find("application")
+          if app is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          app.set(android + "icon", "@mipmap/ic_launcher")
+          app.set(android + "roundIcon", "@mipmap/ic_launcher_round")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print("Launcher manifest explicitly points to SAFARIO mipmap resources.")
+          PY
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
