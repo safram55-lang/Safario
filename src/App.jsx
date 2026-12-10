@@ -862,6 +862,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState(() => localStorage.getItem('safario-last-name') || '');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [emailOtp, setEmailOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -901,21 +903,28 @@ export default function App() {
   const submitAuth = async (event) => {
     event.preventDefault(); setBusy(true); setAuthError('');
     try {
-      if (authMode === 'signup' && password !== passwordConfirm) { setAuthError(tr('Hesla se neshodují. Zkontroluj obě pole.','Passwords do not match. Check both fields.')); setBusy(false); return; }
+      if (otpSent) {
+        const { data: verified, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: emailOtp.trim(), type: 'email' });
+        if (error) throw error;
+        const savedName = verified.user?.user_metadata?.full_name;
+        if (savedName) { localStorage.setItem('safario-last-name', savedName); setDisplayName(savedName); }
+        setOtpSent(false); setEmailOtp('');
+        return;
+      }
+      if (authMode === 'signup' && !displayName.trim()) { setAuthError(tr('Zadej své jméno.','Enter your name.')); setBusy(false); return; }
       localStorage.setItem('safario-last-email', email.trim());
       if (authMode === 'signup') localStorage.setItem('safario-last-name', displayName.trim());
-      const result = authMode === 'login'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { data: { full_name: displayName.trim() } } });
-      if (result.error) setAuthError(result.error.message);
-      else if (authMode === 'login') { const savedName = result.data.user?.user_metadata?.full_name; if (savedName) { localStorage.setItem('safario-last-name', savedName); setDisplayName(savedName); } }
-      else if (authMode === 'signup' && result.data.session) {
-        await supabase.auth.signOut({ scope: 'local' });
-        setSession(null);
-        setAuthError('Registrace není dokončena: potvrzování e-mailu není na serveru zapnuté. Je potřeba zapnout Confirm email v nastavení Supabase Auth.');
-      }
-      else if (authMode === 'signup') setAuthError('Účet je vytvořen. Otevři e-mail, potvrď registraci odkazem ve zprávě a potom se přihlas.');
-    } catch (error) { setAuthError(error?.message || 'Přihlášení se nepodařilo. Zkus to znovu.'); }
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          shouldCreateUser: authMode === 'signup',
+          data: authMode === 'signup' ? { full_name: displayName.trim() } : undefined
+        }
+      });
+      if (error) throw error;
+      setOtpSent(true);
+      setAuthError('');
+    } catch (error) { setAuthError(error?.message || tr('Ověřovací PIN se nepodařilo odeslat.','Could not send the verification PIN.')); }
     finally { setBusy(false); }
   };
   const resetPassword = async () => {
@@ -960,6 +969,6 @@ export default function App() {
   );
   if (!supabase) return <Dashboard user={{ id: 'local-only' }} onSignOut={() => {}} />;
   if (session?.user) return <Dashboard user={session.user} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) throw error; }} />;
-  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div className="auth-header"><img className="auth-full-logo" src={import.meta.env.BASE_URL + 'safario-logo.svg'} alt='SAFARIO – Finance, investice a majetek'/><select aria-label="Language" defaultValue={localStorage.getItem('safario-language')||'cs'} onChange={e=>{localStorage.setItem('safario-language',e.target.value);window.location.reload();}} style={{background:'#0c1726',color:'#f4f0e8',border:'1px solid #43536a',borderRadius:8,padding:7}}><option value="cs">CZ</option><option value="en">EN</option></select></div><h2 style={{marginBottom:6}}>{authMode==='login'?tr('Přihlášení','Sign in'):tr('Vytvořit účet','Create account')}</h2><p style={{color:'#9aa9bd',fontSize:13}}>{authMode==='login' && displayName ? tr('Vítej zpět, ','Welcome back, ')+displayName+'. ' : ''}{tr('Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.','Use the same account on your phone and computer. Your data will be stored in the cloud.')}</p>{authMode==='signup'&&<label style={{display:'block',marginTop:20,fontSize:12}}>{tr('Jméno','Name')}<input required type="text" autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>}<label style={{display:'block',marginTop:20,fontSize:12}}>{tr('E-mail','Email')}<input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label><label style={{display:'block',marginTop:14,fontSize:12}}>{tr('Heslo','Password')}<input required minLength={8} autoComplete={authMode==='signup'?'new-password':'current-password'} type="password" value={password} onChange={e=>setPassword(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{authMode==='signup'&&<label style={{display:'block',marginTop:14,fontSize:12}}>{tr('Zopakuj heslo','Confirm password')}<input required minLength={8} autoComplete="new-password" type="password" value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>}{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}{resetSent&&<p style={{color:'#70d0a5',fontSize:12}}>Odkaz pro obnovu hesla jsme odeslali na zadaný e-mail.</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?tr('Pracuji…','Working…'):authMode==='login'?tr('Přihlásit se','Sign in'):tr('Vytvořit účet','Create account')}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?tr('Ještě nemám účet – registrace','I need an account – sign up'):tr('Už mám účet – přihlásit','I already have an account – sign in')}</button>{authMode==='login'&&<button type="button" disabled={busy} onClick={resetPassword} style={{width:'100%',marginTop:8,padding:9,border:0,background:'transparent',color:'#9aa9bd',fontSize:12}}>{tr('Zapomněl jsem heslo','Forgot password')}</button>}</form></div>;
+  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}><form onSubmit={submitAuth} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}><div className="auth-header"><img className="auth-full-logo" src={import.meta.env.BASE_URL + 'safario-logo.svg'} alt='SAFARIO – Finance, investice a majetek'/><select aria-label="Language" defaultValue={localStorage.getItem('safario-language')||'cs'} onChange={e=>{localStorage.setItem('safario-language',e.target.value);window.location.reload();}} style={{background:'#0c1726',color:'#f4f0e8',border:'1px solid #43536a',borderRadius:8,padding:7}}><option value="cs">CZ</option><option value="en">EN</option></select></div><h2 style={{marginBottom:6}}>{authMode==='login'?tr('Přihlášení','Sign in'):tr('Vytvořit účet','Create account')}</h2><p style={{color:'#9aa9bd',fontSize:13}}>{authMode==='login' && displayName ? tr('Vítej zpět, ','Welcome back, ')+displayName+'. ' : ''}{tr('Stejným účtem se přihlas na telefonu i notebooku. Data se budou ukládat do cloudu.','Use the same account on your phone and computer. Your data will be stored in the cloud.')}</p>{authMode==='signup'&&!otpSent&&<label style={{display:'block',marginTop:20,fontSize:12}}>{tr('Jméno','Name')}<input required type="text" autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>}<label style={{display:'block',marginTop:20,fontSize:12}}>{tr('E-mail','Email')}<input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} disabled={otpSent} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white'}} /></label>{otpSent&&<label style={{display:'block',marginTop:14,fontSize:12}}>{tr('Šestimístný PIN z e-mailu','Six-digit email PIN')}<input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailOtp} onChange={e=>setEmailOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} style={{display:'block',width:'100%',padding:12,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white',letterSpacing:8,textAlign:'center'}} /></label>}{authError&&<p style={{color:'#f2a4a4',fontSize:12}}>{authError}</p>}{resetSent&&<p style={{color:'#70d0a5',fontSize:12}}>Odkaz pro obnovu hesla jsme odeslali na zadaný e-mail.</p>}<button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?tr('Pracuji…','Working…'):otpSent?tr('Ověřit PIN a přihlásit','Verify PIN and sign in'):authMode==='login'?tr('Poslat přihlašovací PIN','Send sign-in PIN'):tr('Zaregistrovat a poslat PIN','Register and send PIN')}</button><button type="button" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setOtpSent(false);setEmailOtp('');setAuthError('');}} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{authMode==='login'?tr('Ještě nemám účet – registrace','I need an account – sign up'):tr('Už mám účet – přihlásit','I already have an account – sign in')}</button>{authMode==='login'&&<button type="button" disabled={busy} onClick={resetPassword} style={{width:'100%',marginTop:8,padding:9,border:0,background:'transparent',color:'#9aa9bd',fontSize:12}}>{tr('Zapomněl jsem heslo','Forgot password')}</button>}</form></div>;
 }
 
