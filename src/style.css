@@ -986,3 +986,5 @@ form:has(.auth-header) label{display:block;margin-top:14px;font-size:12px;color:
 .pin-lock-card .pin-field input,.pin-settings .pin-field input{width:100%;min-width:0;padding:14px 15px!important;border:1px solid #465b73!important;border-radius:11px!important;background:linear-gradient(145deg,#17283c,#0d1928)!important;color:#f5f7fb!important;font:700 19px/1.2 'DM Sans',sans-serif!important;letter-spacing:7px!important;text-align:center;box-shadow:inset 0 2px 5px #0004,0 4px 12px #0002}
 .pin-field input::placeholder{color:#65778d!important;letter-spacing:6px}
 .pin-settings{display:flex;flex-direction:column;gap:10px}
+
+.vehicle-thumb{width:100%;height:92px;border-radius:12px;background:linear-gradient(135deg,#1d2b40,#111b2b);display:grid;place-items:center;font-size:48px;margin:2px 0 14px;border:1px solid #2b3b52}.vehicle-thumb+h3{margin-top:0}
