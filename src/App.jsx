@@ -115,6 +115,8 @@ function normalizeRotaryData(data) {
   });
   // Update only untouched starter expense records with the amounts shown in the 2025 statements.
   const normalizedTransactions = (data.transactions || []).map(x => {
+    if (x.id === 'auto-loan-202') return { ...x, title: 'Splátka hypotéky – byt Pod Homolkou 1706', amount: 20219.25 };
+    if (x.id === 'auto-loan-203') return { ...x, title: 'Splátka hypotéky – rodinný dům', amount: 18516 };
     if (x.id === 108 && Number(x.amount) === 4000) return { ...x, title: 'Předpis služeb – byt Nad Stadionem 344, Králův Dvůr', amount: 4300, note: 'Měsíční předpis doložený pro rok 2025.' };
     if (x.id === 109 && Number(x.amount) === 5000) return { ...x, title: 'Předpis služeb – byt Pod Homolkou 1706, byt 104, Beroun', amount: 4000, note: 'Měsíční předpis doložený od 1. 4. 2025.' };
     return x;
