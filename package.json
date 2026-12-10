@@ -1,7 +1,7 @@
 {
   "name": "safario",
   "private": true,
-  "version": "0.02.3",
+  "version": "0.02.4",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
