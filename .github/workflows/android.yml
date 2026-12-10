@@ -73,6 +73,7 @@ jobs:
           cp android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           path = "android/app/src/main/AndroidManifest.xml"
           tree = ET.parse(path)
           android = "{http://schemas.android.com/apk/res/android}"
