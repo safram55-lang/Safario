@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -24,8 +24,22 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Read app version
+        id: app-version
+        shell: pwsh
+        run: echo "version=$(node -p \"require('./package.json').version\")" >> $env:GITHUB_OUTPUT
       - name: Build Windows installer
         run: npm run desktop:dist
+      - name: Publish latest Windows installer
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: SAFARIO v${{ steps.app-version.outputs.version }} – Windows
+          make_latest: false
+          body: SAFARIO_WINDOWS_RELEASE
+          files: release/*.exe
+          fail_on_unmatched_files: true
+          overwrite_files: true
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
