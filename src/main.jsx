@@ -3,7 +3,44 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './style.css';
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('SAFARIO startup error:', error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <main style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24,background:'#080e19',color:'#f4f0e8',fontFamily:'system-ui'}}>
+          <section style={{width:'min(100%,560px)',padding:28,border:'1px solid #6b4c42',borderRadius:16,background:'#142236'}}>
+            <h1 style={{marginTop:0,color:'#f0d99f'}}>SAFARIO se nepodařilo spustit</h1>
+            <p>Aplikace zachytila chybu při načítání. Zobrazuji ji místo prázdné obrazovky.</p>
+            <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:12,borderRadius:8,background:'#0b1421',color:'#f2a4a4',fontSize:12}}>{String(this.state.error?.message || this.state.error)}</pre>
+            <button type="button" onClick={() => window.location.reload()} style={{padding:'11px 16px',border:0,borderRadius:8,background:'#c6a567',color:'#101827',fontWeight:700,cursor:'pointer'}}>Zkusit znovu</button>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
+  </React.StrictMode>
+);
 
 // Check for a new web version whenever SAFARIO is opened or returns to the foreground.
 // A newly installed service worker takes control and the page reloads once automatically.
