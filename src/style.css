@@ -910,3 +910,21 @@ form:has(.auth-header){
 .broker-brand-degiro{background:#142c4d!important;color:#fff!important;border:1px solid #547da8}
 .broker-brand-other{background:#26374c!important;color:#e5c987!important}
 .topbar-title{letter-spacing:-.3px}
+
+
+/* SAFARIO refinement: clear plus/minus steppers, gold language control and animated totals */
+.number-stepper{width:34px;gap:5px}
+.number-stepper button{border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;transition:background .16s,transform .16s}
+.number-stepper .step-add{color:#65d6a0;background:rgba(54,169,119,.13)!important}
+.number-stepper .step-subtract{color:#ff8585;background:rgba(213,86,86,.13)!important}
+.number-stepper .step-add:hover{background:rgba(54,169,119,.25)!important;transform:scale(1.08)}
+.number-stepper .step-subtract:hover{background:rgba(213,86,86,.23)!important;transform:scale(1.08)}
+.settings-card select,.pin-language{
+  color:#f0d99f!important;background:linear-gradient(145deg,#1b2b40,#111d2c)!important;
+  border:1px solid #9a7d49!important;border-radius:9px!important;padding:10px 34px 10px 12px!important;
+  color-scheme:dark;box-shadow:0 3px 12px #0003
+}
+.settings-card select:focus,.pin-language:focus{outline:2px solid #d8b66d;outline-offset:2px}
+.settings-card select option,.pin-language option{background:#142236;color:#f0d99f}
+.money-meter-head strong{font-variant-numeric:tabular-nums}
+.money-meter-track i{will-change:width}
