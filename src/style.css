@@ -811,3 +811,27 @@ form:has(.auth-header){
 /* Two actions per holding: edit and remove */
 .broker-item{grid-template-columns:minmax(0,1fr) auto 25px 25px}
 @media(max-width:430px){.broker-item{grid-template-columns:minmax(0,1fr) auto 22px 22px}}
+
+
+/* Consistent SAFARIO identity and the new overview quick-add / mortgage detail UI */
+.add-other-card{grid-column:1/-1;min-height:112px;text-align:left;border:1px dashed #8b7447;background:linear-gradient(120deg,#172b40,#101b2a)}
+.add-other-card b{display:block;color:#f0d99f;font:800 19px Manrope;margin:8px 0}
+.add-other-card small{max-width:560px}
+.quick-add-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+.quick-add-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.loan-row-click,.loan-card-click{cursor:pointer}
+.loan-row-click:hover,.loan-card-click:hover{border-color:#d8b66d;background:#17283b}
+.loan-card-click{transition:border-color .2s,transform .2s}
+.loan-card-click:hover{transform:translateY(-2px)}
+.property-address{display:block;line-height:1.5;color:#aab8ca;margin:4px 0 8px}
+.loan-detail{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:12px}
+.loan-ring{--paid:35%;width:210px;height:210px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#d9b66e var(--paid),#b85c5b var(--paid) 100%);box-shadow:0 0 32px #0005}
+.loan-ring>div{width:172px;height:172px;border-radius:50%;background:#101c2b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;text-align:center}
+.loan-ring small{font-size:10px;letter-spacing:1.5px;color:#aab8ca;font-weight:800}
+.loan-ring b{font:800 23px Manrope;color:#f3dfb2}
+.loan-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.loan-detail-grid>div{min-width:0;padding:13px 10px;border:1px solid #33465c;border-radius:10px;background:#101c2b;display:flex;flex-direction:column;gap:7px}
+.loan-detail-grid small{font-size:10px;color:#9aabc0}
+.loan-detail-grid b{font-size:14px;color:#f0d99f;overflow-wrap:anywhere}
+.demo-note{width:100%;margin:0;padding:11px 13px;border:1px dashed #927746;border-radius:9px;color:#d9c18e;font-size:11px;line-height:1.5}
+@media(max-width:600px){.quick-add-actions{grid-template-columns:1fr}.loan-ring{width:184px;height:184px}.loan-ring>div{width:150px;height:150px}.loan-detail-grid{grid-template-columns:1fr}.loan-detail-grid>div{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.loan-detail-grid b{text-align:right}}
