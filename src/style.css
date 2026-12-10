@@ -966,3 +966,23 @@ form:has(.auth-header) label{display:block;margin-top:14px;font-size:12px;color:
 .car-actions .secondary{min-width:0;white-space:normal;min-height:40px;justify-content:center;text-align:center;padding:9px 10px}
 .data-card .delete-link{margin-top:5px}
 
+
+
+/* SAFARIO v0.02: clear destructive actions, recognizable broker branding and calmer PIN fields */
+.broker-brand-xtb{background:#fff!important;color:#e31e24!important;border:1px solid #e31e24!important;font-weight:900;letter-spacing:.7px}
+.broker-brand-fio-e-broker{background:#fff!important;color:#00529b!important;border:1px solid #00529b!important}
+.broker-brand-patria-finance{background:#fff!important;color:#176b45!important;border:1px solid #176b45!important}
+.broker-brand-saxo{background:#062b4f!important;color:#fff!important;border:1px solid #4d7193!important}
+.broker-brand-revolut{background:#090909!important;color:#fff!important;border:1px solid #555!important}
+.broker-brand-robinhood{background:#dff7e8!important;color:#087b3b!important;border:1px solid #5cc58a!important}
+.delete-icon{color:#f06b6b!important;background:rgba(224,74,74,.09)!important;border:1px solid rgba(224,74,74,.22)!important;border-radius:8px;padding:7px!important;display:inline-flex;align-items:center;justify-content:center}
+.delete-icon:hover,.delete-link:hover{color:#ff8585!important;background:rgba(224,74,74,.17)!important}
+.delete-link{color:#f07878!important;font-weight:700}
+.danger-settings{border-color:#713b43!important;background:linear-gradient(135deg,#261a25,#171b2a)!important}
+.danger-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid #a34b52;border-radius:9px;background:#7d3038;color:#fff;font-size:11px;font-weight:800}
+.danger-button:hover{background:#9a3943}
+.pin-field{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;color:#aebbd0;font-size:11px;font-weight:700;letter-spacing:.3px}
+.pin-field span{padding-left:2px}
+.pin-lock-card .pin-field input,.pin-settings .pin-field input{width:100%;min-width:0;padding:14px 15px!important;border:1px solid #465b73!important;border-radius:11px!important;background:linear-gradient(145deg,#17283c,#0d1928)!important;color:#f5f7fb!important;font:700 19px/1.2 'DM Sans',sans-serif!important;letter-spacing:7px!important;text-align:center;box-shadow:inset 0 2px 5px #0004,0 4px 12px #0002}
+.pin-field input::placeholder{color:#65778d!important;letter-spacing:6px}
+.pin-settings{display:flex;flex-direction:column;gap:10px}
