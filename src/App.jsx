@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import appPackage from '../package.json';
 import { supabase } from './lib/supabase.js';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront } from 'lucide-react';
 
@@ -276,7 +277,7 @@ function Dashboard({ user, onSignOut }) {
     setUpdateStatus(tr('Kontroluji dostupnou verzi…','Checking for an available version…'));
     setApkUrl('');
     try {
-      if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
+      if ('serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
         const registration = await navigator.serviceWorker.getRegistration();
         if (registration) await registration.update();
         const waiting = registration?.waiting;
@@ -333,7 +334,7 @@ function Dashboard({ user, onSignOut }) {
     } else setCloudStatus(tr('Všechna data byla vymazána.','All data has been cleared.'));
   };
   const exportBackup = () => { const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString(), app: 'SAFARIO' }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `safario-zaloha-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); };
-  const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments, cars: Array.isArray(parsed.cars) ? parsed.cars : [] }); alert(tr('Záloha byla obnovena.','Backup restored.')); } catch { alert(tr('Soubor není platná záloha SAFARIO.','This is not a valid SAFARIO backup.')); } }; reader.readAsText(file); };
+  const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments, cars: Array.isArray(parsed.cars) ? parsed.cars : [], customGroups: Array.isArray(parsed.customGroups) ? parsed.customGroups : [], hiddenGeneratedTransactions: Array.isArray(parsed.hiddenGeneratedTransactions) ? parsed.hiddenGeneratedTransactions : [], propertyDemoSeeded: true, investmentDemoSeeded: true }); alert(tr('Záloha byla obnovena.','Backup restored.')); } catch { alert(tr('Soubor není platná záloha SAFARIO.','This is not a valid SAFARIO backup.')); } }; reader.readAsText(file); };
   const save = async (next) => {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
