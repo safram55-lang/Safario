@@ -41,52 +41,45 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick librsvg2-bin
-          mkdir -p android/app/src/main/res/drawable-nodpi
-          rsvg-convert -w 288 -h 288 public/safario-icon.svg -o /tmp/safario-icon.png
-          convert /tmp/safario-icon.png -resize 432x432 android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
-          convert /tmp/safario-icon.png -resize 432x432 -fill white -colorize 100 android/app/src/main/res/drawable-nodpi/ic_launcher_monochrome.png
+          mkdir -p android/app/src/main/res/values
+          rsvg-convert -w 512 -h 512 public/safario-icon.svg -o /tmp/safario-icon.png
           for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
             set -- $spec
             mkdir -p "android/app/src/main/res/mipmap-$1"
-            convert /tmp/safario-icon.png -resize "${2}x${2}" "android/app/src/main/res/mipmap-$1/ic_launcher.png"
-            cp "android/app/src/main/res/mipmap-$1/ic_launcher.png" "android/app/src/main/res/mipmap-$1/ic_launcher_round.png"
+            convert /tmp/safario-icon.png -resize "${2}x${2}" "android/app/src/main/res/mipmap-$1/safario_launcher.png"
+            cp "android/app/src/main/res/mipmap-$1/safario_launcher.png" "android/app/src/main/res/mipmap-$1/safario_launcher_round.png"
           done
-          mkdir -p android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
-          cat > android/app/src/main/res/values/colors.xml <<'EOF'
-          <resources><color name="safario_icon_background">#0B1421</color></resources>
-          EOF
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/safario_icon_background"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v33
-          cat > android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/safario_icon_background"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-            <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
+          # Remove Capacitor's default launcher/adaptive resources so Android cannot fall back to the robot icon.
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          rm -f android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-          path = "android/app/src/main/AndroidManifest.xml"
-          tree = ET.parse(path)
           android = "{http://schemas.android.com/apk/res/android}"
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(manifest_path)
           app = tree.getroot().find("application")
           if app is None:
               raise SystemExit("AndroidManifest.xml has no application element")
-          app.set(android + "icon", "@mipmap/ic_launcher")
-          app.set(android + "roundIcon", "@mipmap/ic_launcher_round")
-          tree.write(path, encoding="utf-8", xml_declaration=True)
-          print("Launcher manifest explicitly points to SAFARIO mipmap resources.")
+          app.set(android + "icon", "@mipmap/safario_launcher")
+          app.set(android + "roundIcon", "@mipmap/safario_launcher_round")
+          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          styles_tree = ET.parse(styles_path)
+          styles_root = styles_tree.getroot()
+          launch = next((node for node in styles_root.findall("style") if node.get("name") == "AppTheme.NoActionBarLaunch"), None)
+          if launch is not None:
+              for key, value in (("windowSplashScreenAnimatedIcon", "@mipmap/safario_launcher"), ("windowSplashScreenBackground", "#0B1421")):
+                  item = next((node for node in launch.findall("item") if node.get("name") == key), None)
+                  if item is None:
+                      item = ET.SubElement(launch, "item", {"name": key})
+                  item.text = value
+              styles_tree.write(styles_path, encoding="utf-8", xml_declaration=True)
+          print("SAFARIO launcher icon and native Android splash icon configured.")
           PY
-          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          test -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-mdpi/safario_launcher.png
+          grep -q 'safario_launcher' android/app/src/main/AndroidManifest.xml
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
