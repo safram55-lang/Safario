@@ -874,3 +874,39 @@ form:has(.auth-header){
 .broker-detail-item>strong{font-size:11px;color:#e8d6ad;white-space:nowrap}
 @media(max-width:800px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.broker-detail-summary{gap:14px}.broker-detail-ring{width:118px;height:118px;flex-basis:118px}.broker-detail-ring>div{width:88px;height:88px}.broker-detail-summary>div:last-child strong{font-size:19px}.broker-share-row{grid-template-columns:84px minmax(30px,1fr) 48px;gap:7px}}
+
+
+/* SAFARIO assets and finance dashboard refinements */
+.property-card-click{cursor:pointer;transition:border-color .18s,transform .18s,background .18s}
+.property-card-click:hover,.property-card-click:focus-visible{border-color:#d8b66d;background:#142438;transform:translateY(-2px);outline:none}
+.edit-hint{display:block;color:#d4b879;font-size:9px;margin:9px 0 2px}
+.quick-add-actions .income-action,.quick-add-actions .expense-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:49px;border-radius:10px;font-weight:800;cursor:pointer;transition:transform .16s,filter .16s}
+.quick-add-actions .income-action{background:#173c35;border:1px solid #3e9a79;color:#8ce0b8}
+.quick-add-actions .income-action:hover{background:#1d4b40;transform:translateY(-1px)}
+.quick-add-actions .expense-action{background:#42252b;border:1px solid #b75a61;color:#ff9b9b}
+.quick-add-actions .expense-action:hover{background:#512b32;transform:translateY(-1px)}
+.number-field-wrap{display:flex;align-items:stretch;gap:7px}
+.number-field-wrap>input{flex:1;min-width:0}
+.number-stepper{display:flex;flex-direction:column;gap:4px;width:36px}
+.number-stepper button{flex:1;display:grid;place-items:center;border-radius:6px;border:1px solid transparent;cursor:pointer;background:#17283a}
+.number-stepper .step-down{color:#ff8585;border-color:#91464b}
+.number-stepper .step-up{color:#8de0b5;border-color:#397e65}
+.number-stepper .step-down:hover{background:#4b282e}
+.number-stepper .step-up:hover{background:#1e4438}
+.number-field-wrap input::-webkit-inner-spin-button,.number-field-wrap input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.number-field-wrap input[type=number]{-moz-appearance:textfield}
+.document-import-row{width:100%;margin:12px 0 16px}
+.document-import-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;border:1px dashed #9a814f!important;color:#e8d19b!important;background:#1a2a3c!important}
+.document-import-button:hover{background:#263b52!important;border-color:#e0bd72!important}
+.hidden-document-input{display:none!important}
+.ocr-review{width:100%;padding:12px;border:1px solid #816d46;border-radius:9px;background:#1a2a3b;color:#e5d4ae;font-size:11px;line-height:1.5;margin:12px 0}
+.ocr-review details{margin-top:8px}
+.ocr-review summary{cursor:pointer;color:#d8bc7e}
+.ocr-review textarea{width:100%;margin-top:8px;min-height:110px;padding:9px;border-radius:7px;border:1px solid #40536a;background:#0b1522;color:#dce7f3;font-size:10px}
+.broker-brand-xtb{background:#111!important;color:#fff!important;border:1px solid #555}
+.broker-brand-etoro{background:#e8f5ed!important;color:#00a85a!important;border:1px solid #69c894}
+.broker-brand-interactive-brokers{background:#f5f5f5!important;color:#c51f2b!important;border:1px solid #d5d5d5}
+.broker-brand-trading-212{background:#090909!important;color:#fff!important;border:1px solid #555}
+.broker-brand-degiro{background:#142c4d!important;color:#fff!important;border:1px solid #547da8}
+.broker-brand-other{background:#26374c!important;color:#e5c987!important}
+.topbar-title{letter-spacing:-.3px}
