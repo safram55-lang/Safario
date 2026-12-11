@@ -1021,3 +1021,23 @@ form:has(.auth-header) label{display:block;margin-top:14px;font-size:12px;color:
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
 @media(max-width:600px){.ares-lookup-row{align-items:stretch;flex-direction:column;gap:0}.ares-lookup-button{margin:0 0 10px;width:100%}.delete-confirm-actions{flex-direction:column-reverse}.delete-confirm-actions button{width:100%}}
+
+
+/* Clear separation of planned income and scheduled outgoings */
+.upcoming-total{padding:6px 10px;border-radius:20px;background:#1a293b;color:#cbb27f;font-size:10px;font-weight:700}
+.upcoming-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.upcoming-column{min-width:0;padding:14px;border:1px solid #29394e;border-radius:11px;background:#0d1725}
+.upcoming-column-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid #29394e}
+.upcoming-column-head span{font-size:9px;font-weight:800;letter-spacing:1px;color:#91a0b3}
+.upcoming-column-head b{font-size:13px;font-variant-numeric:tabular-nums}
+.income-head b{color:#70d0a5}.expense-head b{color:#e58b87}
+.upcoming-item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #202f43}
+.upcoming-item:last-child{border-bottom:0}
+.upcoming-date{flex:0 0 62px;text-align:center;padding:6px 4px;border-radius:7px;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums}
+.income-date{background:#17342f;color:#83d6b1}.expense-date{background:#38252a;color:#e8a09a}
+.upcoming-item-main{flex:1;min-width:0}
+.upcoming-item-main b{display:block;color:#e5eaf2;font-size:11px;overflow-wrap:anywhere}
+.upcoming-item-main small{display:block;color:#78889d;font-size:9px;margin-top:3px}
+.upcoming-item>strong{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.upcoming-columns{grid-template-columns:1fr}}
+@media(max-width:480px){.upcoming-column{padding:10px}.upcoming-item{gap:7px}.upcoming-date{flex-basis:56px}.upcoming-item>strong{font-size:10px}}
