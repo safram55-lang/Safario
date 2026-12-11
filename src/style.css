@@ -1089,3 +1089,5 @@ input[type=number]{-moz-appearance:textfield}
 .finance-asset-icon{display:inline-grid;place-items:center;width:42px;height:40px;margin:0 10px 6px 0;float:left;border:1px solid #35465d;border-radius:8px;background:#101c2b;font-size:23px}
 
 .finance-simple-amount{font-size:26px;font-weight:800;letter-spacing:-.4px;margin:12px 0 2px;text-align:center}.finance-simple-amount.income{color:#62d7ae}.finance-simple-amount.expense{color:#ff9c91}.finance-grand-result{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:10px;background:#0d1725;border:1px solid #5c503a}.finance-grand-result b{font-size:30px;font-weight:850;letter-spacing:-.5px}
+
+.finance-custom-area{margin-top:22px;padding-top:18px;border-top:1px solid #29394e}.finance-custom-area .finance-dashboard-heading{margin-bottom:12px}.finance-custom-area .finance-dashboard-heading h3{margin:4px 0 0;font-size:17px}.finance-custom-grid{margin-top:8px}.finance-custom-result{background:linear-gradient(145deg,#17263a,#101a29);border-color:#5c503a}.finance-custom-result .finance-grand-result{margin-top:12px}
