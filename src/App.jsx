@@ -418,7 +418,7 @@ function Dashboard({ user, onSignOut }) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthKey = date => date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-01';
     const dateForMonth = (sourceDate, month) => {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDate || '')) return monthKey(month);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate || '')) return monthKey(month);
       const day = Number(sourceDate.slice(8,10));
       const lastDay = new Date(month.getFullYear(), month.getMonth()+1, 0).getDate();
       return month.getFullYear() + '-' + String(month.getMonth()+1).padStart(2,'0') + '-' + String(Math.min(day,lastDay)).padStart(2,'0');
@@ -611,7 +611,7 @@ function Dashboard({ user, onSignOut }) {
 
   const today = new Date(); today.setHours(0,0,0,0);
   const nextMonthlyDate = (sourceDate) => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sourceDate || '')) return '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate || '')) return '';
     const day = Number(sourceDate.slice(8,10));
     let candidate = new Date(today.getFullYear(),today.getMonth(),Math.min(day,new Date(today.getFullYear(),today.getMonth()+1,0).getDate()));
     if (candidate < today) candidate = new Date(today.getFullYear(),today.getMonth()+1,Math.min(day,new Date(today.getFullYear(),today.getMonth()+2,0).getDate()));
