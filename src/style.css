@@ -1207,3 +1207,16 @@ input[type=number]{-moz-appearance:textfield}
 .finance-pair-pending{padding:10px 14px;border:1px dashed #52647a;border-radius:11px;color:#91a1b5;font-size:10px}
 @media(max-width:700px){.finance-dashboard-tools{width:100%;justify-content:space-between}.finance-pair-cards{grid-template-columns:1fr;gap:10px}.finance-pair-result{padding:12px 14px;gap:5px 10px}}
 @media(max-width:390px){.finance-pair-result>strong{font-size:21px}}
+
+/* SAFARIO 0.03.13 – named sections with income/expense cards and section totals */
+.finance-named-section{padding:15px;border:1px solid #33465e;border-radius:16px;background:linear-gradient(145deg,#101d2d,#0c1725);gap:12px}
+.finance-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 3px 4px}
+.finance-section-heading h3{margin:4px 0 0;color:#f2e7ce;font:800 17px Manrope,sans-serif}
+.finance-section-actions,.finance-card-controls{display:flex;align-items:center;gap:5px}
+.finance-card-controls .delete-icon,.finance-card-controls .icon-button{width:28px;height:28px;display:grid;place-items:center}
+.finance-card-controls .mini-add-circle{width:31px;height:31px;min-width:31px}
+.finance-pair-cards .finance-group-card{cursor:grab}
+.finance-pair-cards .finance-group-card:active{cursor:grabbing}
+.finance-pair-result{margin-top:0}
+.finance-named-section .finance-pair-pending{margin-top:0}
+@media(max-width:700px){.finance-named-section{padding:10px}.finance-section-heading h3{font-size:15px}}
