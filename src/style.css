@@ -1073,7 +1073,8 @@ input[type=number]{-moz-appearance:textfield}
 .finance-grand-title h3{margin:4px 0 13px;color:#f3e6c6;font:700 16px Manrope}
 .finance-grand-total .finance-values{max-width:620px}
 .finance-grand-total .finance-result{background:#0d1725;border-color:#5c503a}
-@media(max-width:1050px){.finance-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
+@media(max-width:1050px){.finance-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
 
 
 /* SAFARIO v0.03.2 – asset photos on the leading edge of cards */
