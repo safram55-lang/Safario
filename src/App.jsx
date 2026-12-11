@@ -42,7 +42,7 @@ function normalizeRotaryData(data) {
   const importedPortfolioIds = new Set(investments.map(item => item.id));
   const screenshotPortfolios = [
     {id:'portfolio-screenshot-account-14380',name:'eToro – hlavní účet',symbol:'ETORO',assetType:'Portfolio účet',broker:'eToro',currency:'USD',value:14380.90,notes:'eToro – celková hodnota účtu 14 380,90 USD. Z toho hotovost 1 843,72 USD a investováno 12 537,18 USD; ztráta na investované části 2 801,14 USD. Částky 12 537,18 a 1 843,72 jsou součástí celku, nezakládat jako další účty.'},
-    {id:'portfolio-screenshot-trades-21757',name:'Moje obchody – investiční účet',symbol:'TRADES',assetType:'Portfolio účet',broker:'Neurčený broker – Moje obchody',currency:'USD',value:21757.08,notes:'Samostatný účet z obrazovky Moje obchody. Volné prostředky 2 113,41 USD a zisk -394,78 USD jsou doplňující údaje, nikoli další aktiva. Broker z dostupného snímku není bezpečně identifikovatelný.'}
+    {id:'portfolio-screenshot-trades-21757',name:'XTB – investiční účet',symbol:'XTB',assetType:'Portfolio účet',broker:'XTB',currency:'USD',value:21757.08,notes:'XTB – hodnota účtu 21 757,08 USD. Volné prostředky 2 113,41 USD a zisk/ztráta -394,78 USD jsou doplňující údaje, nikoli další aktiva.'}
   ];
   investments = investments.filter(item => item.id !== 'portfolio-screenshot-main-15568').map(item => {
     if (item.id === 'portfolio-screenshot-account-14380') return { ...item, name:'eToro – hlavní účet', symbol:'ETORO', broker:'eToro', notes:'eToro – celková hodnota účtu 14 380,90 USD. Z toho hotovost 1 843,72 USD a investováno 12 537,18 USD; ztráta na investované části 2 801,14 USD. Částky 12 537,18 a 1 843,72 jsou součástí celku, nezakládat jako další účty.' };
@@ -96,7 +96,7 @@ function normalizeRotaryData(data) {
   }
   // Keep the address and known building details, but do not present an unverified house valuation as confirmed.
   properties = properties.map(property => property.id === 'property-house-zelezna'
-    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: Number(property.value||0)===16000000?0:property.value, notes:[property.notes, 'Tržní hodnota domu není potvrzena; předchozí pracovní odhad 16 mil. Kč není započítán.'].filter(Boolean).join(' ') }
+    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: Number(property.value||0)===16000000?0:property.value, notes:property.notes?.includes('Tržní hodnota domu není potvrzena')?property.notes:[property.notes, 'Tržní hodnota domu není potvrzena; předchozí pracovní odhad 16 mil. Kč není započítán.'].filter(Boolean).join(' ') }
     : property);
   properties = properties.map(property => {
     if (property.id === 'property-flat-kraluv-dvur') return { ...property, name: 'Byt – Nad Stadionem 344', address: 'Nad Stadionem 344, Králův Dvůr', rent: Number(property.rent) === 16000 ? 0 : property.rent, debt: Number(property.debt) === 2840000 ? 0 : property.debt, notes: (property.notes || '').includes('předpis služeb') ? property.notes : [property.notes, 'Předpis služeb 4 300 Kč/měs. (údaj za rok 2025); nedoplatek za rok 2024: 675 Kč. Nájem 16 000 Kč/měs. není potvrzen jako příjem z tohoto konkrétního bytu.'].filter(Boolean).join(' ') };
