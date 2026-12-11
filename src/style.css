@@ -1091,3 +1091,26 @@ input[type=number]{-moz-appearance:textfield}
 .finance-simple-amount{font-size:26px;font-weight:800;letter-spacing:-.4px;margin:12px 0 2px;text-align:center}.finance-simple-amount.income{color:#62d7ae}.finance-simple-amount.expense{color:#ff9c91}.finance-grand-result{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:10px;background:#0d1725;border:1px solid #5c503a}.finance-grand-result b{font-size:30px;font-weight:850;letter-spacing:-.5px}
 
 .finance-custom-area{margin-top:22px;padding-top:18px;border-top:1px solid #29394e}.finance-custom-area .finance-dashboard-heading{margin-bottom:12px}.finance-custom-area .finance-dashboard-heading h3{margin:4px 0 0;font-size:17px}.finance-custom-grid{margin-top:8px}.finance-custom-result{background:linear-gradient(145deg,#17263a,#101a29);border-color:#5c503a}.finance-custom-result .finance-grand-result{margin-top:12px}
+
+
+/* SAFARIO grouped three-card finance dashboard */
+.finance-groups-list{display:flex;flex-direction:column;gap:14px}
+.finance-groups-list>.finance-section-card{display:block;padding:14px;border-color:#34445a}
+.finance-groups-list>.finance-section-card>.finance-section-content{display:block;min-width:0}
+.finance-group-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;color:#f1f3f6}
+.finance-group-title b{font:800 15px Manrope,sans-serif;letter-spacing:.04em}
+.finance-group-title small{color:#8798ad;font-size:10px}
+.finance-three-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.finance-mini-card{min-width:0;padding:12px;border:1px solid #29394e;border-radius:12px;background:#0e1a29;min-height:112px}
+.finance-mini-card .finance-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.finance-mini-card .finance-simple-amount{font-size:20px;margin:8px 0}
+.finance-mini-card .mini-add-circle{width:26px;height:26px;min-width:26px}
+.finance-mini-result{display:flex;flex-direction:column;justify-content:center;gap:8px;background:linear-gradient(145deg,#17263a,#101a29);border-color:#5c503a}
+.finance-mini-result>b{font:800 21px Manrope,sans-serif;overflow-wrap:anywhere}
+.finance-mini-result>small{font-size:10px;color:#91a0b3}
+.finance-draggable-row{display:flex;align-items:center;gap:6px;cursor:grab;padding:6px 0;border-top:1px solid #26364a;font-size:11px}
+.finance-draggable-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.finance-draggable-row>b{white-space:nowrap;font-size:11px}
+.finance-draggable-row .delete-icon{flex:0 0 auto}
+.finance-grand-total{margin-top:16px}
+@media(max-width:720px){.finance-groups-list>.finance-section-card{padding:10px}.finance-three-cards{grid-template-columns:1fr;gap:8px}.finance-mini-card{min-height:0;padding:10px}.finance-mini-result{min-height:82px}.finance-group-title{align-items:flex-start;flex-direction:column;gap:3px}.finance-mini-card .finance-simple-amount{font-size:18px}}
