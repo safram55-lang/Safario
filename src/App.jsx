@@ -52,7 +52,7 @@ function normalizeRotaryData(data) {
   investments = [...investments, ...screenshotPortfolios.filter(item => !importedPortfolioIds.has(item.id))];
   // Keep only the user's confirmed vehicle: Škoda Octavia II facelift.
   const savedCars = Array.isArray(data.cars) ? data.cars : [];
-  let cars = initial.cars.map(seed => ({ ...seed, ...(savedCars.find(car => String(car.id) === String(seed.id)) || {}) }));
+  let cars = initial.cars.map(seed => { const saved=savedCars.find(car => String(car.id) === String(seed.id)) || {}; const merged={...seed,...saved}; for(const key of ['insurer','insuranceType','policyNumber','insuranceStartDate','insuranceDate','insuranceValidUntil','vignetteValidUntil','motValidUntil','nextServiceDate','oilChangeDate','brakeCheckDate','tireCheckDate','registrationNumber','vin','bodyStyle','color','transmission','engineCode','lastServiceDate']) if(!merged[key]) merged[key]=seed[key]; if(!Number(merged.insuranceAmount))merged.insuranceAmount=seed.insuranceAmount; if(!Number(merged.currentValue))merged.currentValue=seed.currentValue; if(!Number(merged.purchasePrice))merged.purchasePrice=seed.purchasePrice; merged.notes=String(merged.notes||'').includes('TESTOVACÍ ÚDAJE')?merged.notes:seed.notes; return merged; });
   // Do not create fictitious demo portfolios. Portfolio values are entered only when confirmed.
   const investmentDemoSeeded = true;
 
@@ -321,18 +321,15 @@ function Dashboard({ user, onSignOut }) {
     });
   }, [data]);
   const financeSections = useMemo(() => {
-    const sections = [];
+    const sections = (Array.isArray(data.financeSections)?data.financeSections:[]).map(section=>({...section,cards:[]}));
     financeGroups.forEach(group => {
       const id = group.sectionId || 'section-a';
-      let section = sections.find(item => item.id === id);
-      if (!section) {
-        section = {id, name:group.sectionName || 'Sekce A', cards:[]};
-        sections.push(section);
-      }
+      let section = sections.find(item => String(item.id) === String(id));
+      if (!section) { section = {id, name:group.sectionName || 'Sekce A', cards:[]}; sections.push(section); }
       section.cards.push(group);
     });
     return sections;
-  }, [financeGroups]);
+  }, [financeGroups,data.financeSections]);
   const dashboardTotalIncome = (data.transactions||[]).filter(x=>x.type==='income'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
   const dashboardTotalExpense = (data.transactions||[]).filter(x=>x.type==='expense'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
   const dashboardNet = dashboardTotalIncome-dashboardTotalExpense;
@@ -858,7 +855,6 @@ function Dashboard({ user, onSignOut }) {
   };
   const remove=(collection,id)=>{
     const target=(data[collection]||[]).find(item=>String(item.id)===String(id));if(!target)return;
-    if(collection==='financeGroups'&&(data.financeGroups||[]).filter(group=>group.sectionId===target.sectionId).length<=1){alert(tr('Poslední kartu v sekci nelze odebrat. Přidej nejprve druhou sekci nebo kartu.','The last card in a section cannot be removed. Add another card first.'));return;}
     setDeleteTarget({collection,id,label:target.title||target.name||target.broker||target.symbol||String(id)});setDeletePhrase('');
   };
   const confirmRemove=()=>{
