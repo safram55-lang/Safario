@@ -152,7 +152,9 @@ function normalizeRotaryData(data) {
   groupEntries.forEach(entry=>{if(!customGroups.some(item=>String(item.id)===String(entry.id)))customGroups.push(entry);});
   const incomeTarget=financeGroups.find(group=>group.type==='income')?.incomeGroupId||baseFinanceGroups[0].incomeGroupId;
   const expenseTarget=financeGroups.find(group=>group.type==='expense')?.expenseGroupId||baseFinanceGroups[1].expenseGroupId;
-  const transactions=normalizedTransactions.map(x=>({...x,group:x.type==='income'?incomeTarget:expenseTarget,includeInTotals:true}));
+  const validIncomeGroups=new Set(financeGroups.filter(group=>group.type==='income').map(group=>String(group.incomeGroupId)));
+  const validExpenseGroups=new Set(financeGroups.filter(group=>group.type==='expense').map(group=>String(group.expenseGroupId)));
+  const transactions=normalizedTransactions.map(x=>({...x,group:x.type==='income'?(validIncomeGroups.has(String(x.group))?x.group:incomeTarget):(validExpenseGroups.has(String(x.group))?x.group:expenseTarget),includeInTotals:true}));
   const addRecurring=(id,title,amount,category)=>{if(!transactions.some(x=>x.title===title||x.id===id))transactions.push({id,title,type:'expense',amount,group:'otherExpenses',category,date:'',frequency:'monthly',includeInTotals:true,note:'Měsíční částka dříve potvrzená uživatelem; lze kdykoliv upravit.'});};
   if(!investments.some(item=>String(item.broker||'').toLowerCase()==='xtb'&&Number(item.monthlyContribution)>0))addRecurring('recurring-xtb','Pravidelná investice XTB',2000,'Investice');
   addRecurring('recurring-phone','Telefon',3000,'Telefon');
