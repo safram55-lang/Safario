@@ -141,9 +141,9 @@ function normalizeRotaryData(data) {
     {id:'finance-income',name:'Příjmy',type:'income',incomeGroupId:'finance-income-items',expenseGroupId:null,base:true},
     {id:'finance-expenses',name:'Výdaje',type:'expense',incomeGroupId:null,expenseGroupId:'finance-expense-items',base:true}
   ];
-  const financeGroups = data.financeLayoutVersion===2 && Array.isArray(data.financeGroups)
-    ? data.financeGroups
-    : baseFinanceGroups;
+  // Dashboard intentionally has exactly two permanent cards: income and expenses.
+  // Any legacy/custom card entries are folded into the matching card by transaction type.
+  const financeGroups = baseFinanceGroups;
   const customGroups=[...(data.customGroups||[])].filter(item=>!['work','otherIncome','otherExpenses','business-income','rental-income','mortgages-expense','employment-expense','business-expense','rental-expense'].includes(String(item.id)));
   const groupEntries=financeGroups.flatMap(group=>[
     ...(group.incomeGroupId?[{id:group.incomeGroupId,name:group.name,type:'income',includeInTotals:true}]:[]),
@@ -804,14 +804,13 @@ function Dashboard({ user, onSignOut }) {
     <main className="main">
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><h1 className="topbar-title">{tr('Majetek & finance','Assets & Finance')}</h1></div><div className="top-actions"><button className="secondary" onClick={async()=>{if(user.id==='local-only'){setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');return;}try{await onSignOut();}catch(error){setCloudStatus(error?.message||'Odhlášení se nepodařilo.');}}}>{tr('Odhlásit','Lock app')}</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="finance-dashboard">
-          <div className="finance-dashboard-heading"><div><span className="eyebrow">{tr('MĚSÍČNÍ TOK PENĚZ','MONTHLY CASH FLOW')}</span><h2>{tr('Finance pod kontrolou','Finances at a glance')}</h2><p>{tr('Začni dvěma kartami. Další si můžeš kdykoliv přidat, přejmenovat nebo smazat.','Start with two cards. Add, rename or delete your own cards anytime.')}</p></div><button type="button" className="mini-add-circle" onClick={()=>{setForm({name:'',type:'expense'});setModal('newGroup')}} aria-label={tr('Přidat kartu','Add card')}><Plus size={17}/></button></div>
+          <div className="finance-dashboard-heading"><div><span className="eyebrow">{tr('MĚSÍČNÍ TOK PENĚZ','MONTHLY CASH FLOW')}</span><h2>{tr('Finance pod kontrolou','Finances at a glance')}</h2><p>{tr('Přehled všech příjmů a výdajů na jednom místě.','All income and expenses in one place.')}</p></div></div>
           <div className="finance-groups-list finance-simple-groups">
             {financeGroups.map(group=>{
               const rows=group.type==='income'?group.incomeRows:group.expenseRows;
               const amount=rows.filter(row=>row.includeInTotals!==false).reduce((sum,row)=>sum+Number(row.amount||0),0);
               return <article className="finance-group-card" key={group.id}>
                 <div className="finance-group-title"><b>{group.name}</b><div className="finance-card-actions">
-                  <button type="button" className="delete-icon" title={tr('Přejmenovat kartu','Rename card')} onClick={()=>{const name=window.prompt(tr('Nový název karty','New card name'),group.name);if(name&&name.trim())save({...data,financeGroups:financeGroups.map(item=>item.id===group.id?{...item,name:name.trim()}:item),customGroups:(data.customGroups||[]).map(item=>item.id===group.incomeGroupId||item.id===group.expenseGroupId?{...item,name:name.trim()}:item)});}}>✎</button><button type="button" className="delete-icon" title={tr('Smazat kartu','Delete card')} onClick={()=>{const remaining=financeGroups.filter(item=>item.id!==group.id&&item.type===group.type);if(!remaining.length){alert(tr('Nejdřív vytvoř jinou kartu stejného typu. Poslední kartu příjmů nebo výdajů nelze odstranit.','Create another card of the same type first. The last income or expense card cannot be deleted.'));return;}if(!window.confirm(tr('Opravdu smazat kartu „','Delete the card “')+group.name+tr('“? Její položky přesunu do „','”? Its items will be moved to “')+remaining[0].name+'”.'))return;const fallback=group.type==='income'?remaining[0].incomeGroupId:remaining[0].expenseGroupId;save({...data,financeGroups:financeGroups.filter(item=>item.id!==group.id),financeGroupOrder:(data.financeGroupOrder||[]).filter(id=>id!==group.id),customGroups:(data.customGroups||[]).filter(item=>item.id!==group.incomeGroupId&&item.id!==group.expenseGroupId),transactions:(data.transactions||[]).map(item=>item.group===group.incomeGroupId||item.group===group.expenseGroupId?{...item,group:fallback}:item)});}}><Trash2 size={15}/></button>
                   <button type="button" className="mini-add-circle" onClick={()=>{setForm({title:'',amount:'',type:group.type,group:group.type==='income'?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={14}/></button>
                 </div></div>
                 <div className={'finance-simple-amount '+(group.type==='income'?'income':'expense')}>{money(amount)}</div>
