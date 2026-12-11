@@ -1085,3 +1085,5 @@ input[type=number]{-moz-appearance:textfield}
 .finance-section-head .finance-card-photo{float:left;margin:0 10px 6px 0}
 
 .include-total-option{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;padding:10px 12px;border:1px solid #34465c;border-radius:9px;background:#101c2b;color:#cbd5e2!important;font-size:11px!important}.include-total-option input{accent-color:#c5a15d;width:16px;height:16px}
+
+.finance-asset-icon{display:inline-grid;place-items:center;width:42px;height:40px;margin:0 10px 6px 0;float:left;border:1px solid #35465d;border-radius:8px;background:#101c2b;font-size:23px}
