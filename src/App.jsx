@@ -503,6 +503,7 @@ function Dashboard({ user, onSignOut }) {
     const pad = n => String(n).padStart(2, '0');
     const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
     const items = [
+      ['Další platba pojištění', car.insuranceDate],
       ['Platnost pojištění', car.insuranceValidUntil],
       ['Dálniční známka', car.vignetteValidUntil],
       ['Technická kontrola (STK)', car.motValidUntil]
@@ -615,10 +616,12 @@ function Dashboard({ user, onSignOut }) {
   const today = new Date(); today.setHours(0,0,0,0);
   const nextMonthlyDate = (sourceDate) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate || '')) return '';
+    const original = new Date(sourceDate+'T12:00:00');
+    if (original >= today) return sourceDate;
     const day = Number(sourceDate.slice(8,10));
     let candidate = new Date(today.getFullYear(),today.getMonth(),Math.min(day,new Date(today.getFullYear(),today.getMonth()+1,0).getDate()));
     if (candidate < today) candidate = new Date(today.getFullYear(),today.getMonth()+1,Math.min(day,new Date(today.getFullYear(),today.getMonth()+2,0).getDate()));
-    return candidate.toISOString().slice(0,10);
+    return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
   };
   const upcomingPayments = [
     ...(data.transactions||[]).filter(t=>t.type==='income' && (t.group==='work' || t.category==='Práce')).map(t=>({title:t.title||'Výplata',amount:t.amount,date:nextMonthlyDate(t.date),type:'income'})),
