@@ -504,8 +504,8 @@ function Dashboard({ user, onSignOut }) {
     const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
     const normalizeDate = value => {
       const raw = String(value || '').trim();
-      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return raw;
-      const match = raw.match(/^(\\d{1,2})[./](\\d{1,2})[./](\\d{4})$/);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      const match = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
       return match ? match[3]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[1]).padStart(2,'0') : '';
     };
     const items = [
