@@ -1224,3 +1224,27 @@ input[type=number]{-moz-appearance:textfield}
 /* SAFARIO 0.03.14 – compact yes/no delete confirmation */
 .delete-confirm-modal .delete-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 .delete-confirm-modal .delete-confirm-actions button{min-width:92px}
+
+
+/* SAFARIO 0.03.19 – expandable account profile and usable finance card sorting */
+.profile-toggle{width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.profile-toggle:hover{background:#142236;border-radius:10px}
+.profile-label{min-width:0;flex:1}
+.profile-label b,.profile-label small{overflow-wrap:anywhere}
+.profile-chevron{color:#d9bb7b;font-size:18px;transition:transform .18s ease}
+.profile-chevron.expanded{transform:rotate(180deg)}
+.profile-popover{margin:0 2px 10px;padding:12px;border:1px solid #34465c;border-radius:11px;background:#111e2e;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 28px #0005}
+.profile-popover>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.profile-popover small{color:#8293a8;font-size:9px;letter-spacing:1px}
+.profile-popover b{font-size:11px;color:#e5eaf2;overflow-wrap:anywhere}
+.profile-popover .secondary{white-space:normal;text-align:center;justify-content:center}
+.profile-settings-card{display:block}
+.profile-settings-card>div:first-child{margin-bottom:12px}
+.profile-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.profile-settings-grid label{display:flex;flex-direction:column;gap:6px;color:#9eacbd;font-size:11px}
+.profile-settings-grid input{width:100%;min-width:0;padding:11px;border:1px solid #34445a;border-radius:8px;background:#0b1421;color:#f0f3f8}
+.profile-settings-grid input:focus{outline:none;border-color:#c6a567}
+.profile-settings-grid button{grid-column:1/-1;justify-self:start;margin-top:8px}
+.finance-pair-cards .finance-group-card{touch-action:pan-y}
+.finance-group-card.dragging{box-shadow:0 18px 42px #0009;border-color:#d6b879;cursor:grabbing}
+@media(max-width:700px){.profile-settings-grid{grid-template-columns:1fr}.profile-settings-grid button{width:100%;justify-content:center}}
