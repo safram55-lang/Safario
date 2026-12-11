@@ -166,6 +166,10 @@ function normalizeRotaryData(data) {
     else if(group==='otherExpenses'&&(x.category==='Hypotéka'||x.category==='Úvěr'))group='mortgages-expense';
     return {...x,group,includeInTotals:true};
   });
+  const addRecurring=(id,title,amount,category)=>{if(!transactions.some(x=>x.title===title||x.id===id))transactions.push({id,title,type:'expense',amount,group:'otherExpenses',category,date:'',frequency:'monthly',includeInTotals:true,note:'Měsíční částka dříve potvrzená uživatelem; lze kdykoliv upravit.'});};
+  addRecurring('recurring-xtb','Pravidelná investice XTB',2000,'Investice');
+  addRecurring('recurring-phone','Telefon',3000,'Telefon');
+  addRecurring('recurring-pension','Penzijní spoření',300,'Penzijní spoření');
   return {...data,cars,propertyDemoSeeded,properties,loans,investmentDemoSeeded,investments,financeGroups,customGroups,transactions};
 }
 
