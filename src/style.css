@@ -1041,3 +1041,36 @@ input[type=number]{-moz-appearance:textfield}
 .upcoming-item>strong{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:850px){.upcoming-columns{grid-template-columns:1fr}}
 @media(max-width:480px){.upcoming-column{padding:10px}.upcoming-item{gap:7px}.upcoming-date{flex-basis:56px}.upcoming-item>strong{font-size:10px}}
+
+/* SAFARIO finance blocks: each section is a sortable income/expense/result unit */
+.finance-dashboard{margin:0 0 18px}
+.finance-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 16px}
+.finance-dashboard-heading h2{margin:4px 0 5px;font:700 20px Manrope;color:#f1f3f6}
+.finance-dashboard-heading p{margin:0;color:#91a0b3;font-size:11px;line-height:1.5}
+.finance-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.finance-section-card{position:relative;min-width:0;display:flex;gap:8px;padding:14px 14px 14px 9px;border:1px solid #29394e;border-radius:14px;background:linear-gradient(145deg,#142236,#0d1725);box-shadow:0 8px 24px #0002;transition:border-color .18s,box-shadow .18s}
+.finance-section-card.dragging{border-color:#d6b46f;box-shadow:0 14px 36px #0006,0 0 0 2px #d6b46f55}
+.finance-drag-handle{flex:0 0 27px;align-self:flex-start;display:grid;place-items:center;width:27px;height:34px;border:0;border-radius:8px;background:#1b2b40;color:#c7a86c;cursor:grab;touch-action:none}
+.finance-drag-handle:active{cursor:grabbing}
+.finance-section-content{flex:1;min-width:0;cursor:pointer}
+.finance-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:0 0 13px}
+.finance-section-head h3{margin:3px 0 4px;color:#f1f3f6;font:700 15px Manrope;overflow-wrap:anywhere}
+.finance-section-head small{color:#8f9db0;font-size:10px}
+.finance-values{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.finance-value-box{min-width:0;padding:11px 12px;border-radius:10px;border:1px solid #29394e;background:#101c2b}
+.finance-value-box small{display:block;font-size:9px;letter-spacing:1px;font-weight:800;color:#91a0b3;margin-bottom:6px}
+.finance-value-box b{display:block;font-size:clamp(13px,1.3vw,17px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-value-box.income b{color:#7ed4a9}.finance-value-box.expense b{color:#e8958e}
+.finance-result{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:11px 12px;border-radius:10px;background:#1a293b;border:1px solid #35445a}
+.finance-result span{font-size:9px;letter-spacing:.65px;font-weight:800;color:#aab7c8}
+.finance-result b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.finance-meta{margin-top:9px;color:#8998ab;font-size:10px;line-height:1.5}
+.finance-breakdown{margin-top:9px;display:grid;gap:5px}
+.finance-breakdown>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:#91a0b3;font-size:10px}
+.finance-breakdown>div span{min-width:0;overflow-wrap:anywhere}
+.finance-breakdown>div b{color:#dce3ec;font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.finance-grand-total{margin-top:16px;padding:16px;border:1px solid #806c48;border-radius:14px;background:linear-gradient(145deg,#1d2b3d,#111c2a);box-shadow:0 10px 28px #0002}
+.finance-grand-title h3{margin:4px 0 13px;color:#f3e6c6;font:700 16px Manrope}
+.finance-grand-total .finance-values{max-width:620px}
+.finance-grand-total .finance-result{background:#0d1725;border-color:#5c503a}
+@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
