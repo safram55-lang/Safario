@@ -280,8 +280,8 @@ function Dashboard({ user, onSignOut }) {
   const [fxUpdatedAt, setFxUpdatedAt] = useState('');
   const [biometryAvailable, setBiometryAvailable] = useState(false);
   const dashboardSections = useMemo(() => {
-    const incomeRows = (data.transactions || []).filter(item => item.type === 'income');
-    const expenseRows = (data.transactions || []).filter(item => item.type === 'expense');
+    const incomeRows = (data.transactions || []).filter(item => item.type === 'income' && item.includeInTotals !== false);
+    const expenseRows = (data.transactions || []).filter(item => item.type === 'expense' && item.includeInTotals !== false);
     const totalIncome = incomeRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
     const totalExpense = expenseRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
     const sections = [
@@ -304,8 +304,8 @@ function Dashboard({ user, onSignOut }) {
     return [...saved,...ids.filter(id=>!saved.includes(id))];
   }, [dashboardSections,data.dashboardOrder]);
   const orderedDashboardSections = dashboardOrder.map(id=>dashboardSections.find(section=>section.id===id)).filter(Boolean);
-  const dashboardTotalIncome = (data.transactions||[]).filter(x=>x.type==='income').reduce((sum,x)=>sum+Number(x.amount||0),0);
-  const dashboardTotalExpense = (data.transactions||[]).filter(x=>x.type==='expense').reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const dashboardTotalIncome = (data.transactions||[]).filter(x=>x.type==='income'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const dashboardTotalExpense = (data.transactions||[]).filter(x=>x.type==='expense'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
   const dashboardNet = dashboardTotalIncome-dashboardTotalExpense;
   const handleDashboardDragEnd = event => {
     const {active,over}=event;
@@ -674,7 +674,7 @@ function Dashboard({ user, onSignOut }) {
       const normalized = textContent.replace(/\s+/g,' ');
       const amountAfter = (labels) => { for (const label of labels) { const match = normalized.match(new RegExp(label+'[^0-9]{0,35}([0-9][0-9 .\\u00a0]*[, .]?[0-9]{0,2})','i')); if (match) { const number = Number(match[1].replace(/[ .\\u00a0]/g,'').replace(',','.')); if (Number.isFinite(number) && number > 0) return String(number); } } return ''; };
       if (modal === 'loan') setForm(prev=>({...prev,balance:amountAfter(['zbývá doplatit','zůstatek úvěru','aktuální zůstatek','nesplacená jistina'])||prev.balance,originalAmount:amountAfter(['původní výše úvěru','výše úvěru','celková výše úvěru'])||prev.originalAmount,payment:amountAfter(['měsíční splátka','výše splátky','splátka úvěru'])||prev.payment,interestRate:amountAfter(['úroková sazba','úrok'])||prev.interestRate}));
-      if (modal === 'car') setForm(prev=>({...prev,year:amountAfter(['rok výroby','rok'])||prev.year,mileage:amountAfter(['stav tachometru','najeto','počet km','km'])||prev.mileage,currentValue:amountAfter(['aktuální hodnota','tržní cena','cena vozidla'])||prev.currentValue,insuranceAmount:amountAfter(['pojistné','pojištění'])||prev.insuranceAmount,engine:prev.engine||((normalized.match(/\\b([0-9]+(?:[.,][0-9]+)?\\s*(?:tdi|tsi|hdi|dci|cm3|kw))\\b/i)||[])[1]||'')}));
+      if (modal === 'car') { const make=['Škoda','Volkswagen','VW','Audi','BMW','Mercedes-Benz','Ford','Toyota','Honda','Ducati','Yamaha','KTM','Kawasaki','Suzuki','Volvo','Peugeot','Citroën','Renault','Hyundai','Kia','Mazda','Opel'].find(brand=>new RegExp(brand.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\if (modal === 'car') setForm(prev=>({...prev,year:amountAfter(['rok výroby','rok'])||prev.year,mileage:amountAfter(['stav tachometru','najeto','počet km','km'])||prev.mileage,currentValue:amountAfter(['aktuální hodnota','tržní cena','cena vozidla'])||prev.currentValue,insuranceAmount:amountAfter(['pojistné','pojištění'])||prev.insuranceAmount,engine:prev.engine||((normalized.match(/\\b([0-9]+(?:[.,][0-9]+)?\\s*(?:tdi|tsi|hdi|dci|cm3|kw))\\b/i)||[])[1]||'')}));'),'i').test(normalized)); const year=(normalized.match(/\\b(19[8-9]\\d|20[0-2]\\d)\\b/)||[])[1]; const engine=(normalized.match(/\\b([0-9]+(?:[.,][0-9]+)?\\s*(?:tdi|tsi|hdi|dci|cm3|kw))\\b/i)||[])[1]; setForm(prev=>({...prev,make:prev.make||make||'',year:amountAfter(['rok výroby','rok'])||year||prev.year,mileage:amountAfter(['stav tachometru','najeto','počet km','km'])||prev.mileage,currentValue:amountAfter(['aktuální hodnota','tržní cena','cena vozidla'])||prev.currentValue,insuranceAmount:amountAfter(['pojistné','pojištění'])||prev.insuranceAmount,engine:prev.engine||engine||'',name:prev.name||(make?make+' '+(engine||'vozidlo'):'')})); }
       if (modal === 'property') setForm(prev=>({...prev,value:amountAfter(['odhadovaná hodnota','tržní hodnota','hodnota nemovitosti','cena nemovitosti'])||prev.value,rent:amountAfter(['nájemné','měsíční nájem','nájem za měsíc'])||prev.rent,debt:amountAfter(['zůstatek hypotéky','zůstatek úvěru','dluh'])||prev.debt,address:prev.address||((normalized.match(/(?:adresa|ulice)[: ]+([^,;]{5,70})/i)||[])[1]||'')}));
       if (modal === 'transaction') setForm(prev=>({...prev,amount:amountAfter(['částka','celkem','k úhradě','příjem','výdaj'])||prev.amount,title:prev.title||((normalized.match(/(?:platba|příjem|výdaj|faktura)[: ]+([^,;]{3,70})/i)||[])[1]||'')}));
     if (modal === 'investment') { const currency = /\\bEUR\\b|€/.test(normalized)?'EUR':/\\bGBP\\b|£/.test(normalized)?'GBP':/\\bCZK\\b|Kč/.test(normalized)?'CZK':'USD'; setForm(prev=>({...prev,currency,value:amountAfter(['celková hodnota portfolia','hodnota portfolia','portfolio value','account value','equity'])||prev.value})); }
@@ -687,7 +687,7 @@ function Dashboard({ user, onSignOut }) {
     if (modal === 'transaction') {
       const type=form.type||'expense';let group=form.group||(type==='income'?'otherIncome':'otherExpenses');let customGroups=data.customGroups||[];
       if(!editingId&&(form.createCustomGroup||group==='__new__')){group='custom-'+type+'-'+id;customGroups=[...customGroups,{id:group,name:String(form.title||'').trim()||(type==='income'?'Další příjem':'Další výdaj'),type}];}
-      const transaction={...form,type,id:editingId||id,amount:Number(form.amount),group};delete transaction.createCustomGroup;
+      const transaction={...form,type,id:editingId||id,amount:Number(form.amount),group,includeInTotals:form.includeInTotals!==false};delete transaction.createCustomGroup;
       save({...data,customGroups,transactions:editingId?data.transactions.map(x=>x.id===editingId?transaction:x):[transaction,...data.transactions]});
     }
     if (modal === 'newGroup') { const name = String(form.name || '').trim(); if (!name) { alert(tr('Zadej název nové složky.','Enter a name for the new category.')); return; } const group = { id: 'custom-' + form.type + '-' + id, name, type: form.type === 'income' ? 'income' : 'expense' }; save({ ...data, customGroups: [...(data.customGroups || []), group] }); }
@@ -841,7 +841,7 @@ function Dashboard({ user, onSignOut }) {
         </>}
         {form.type==='income' && form.group!=='work' && <Field label={tr('Zdroj příjmu','Income source')} name="category" form={form} setForm={setForm}/>}
         {form.type==='expense' && <Field label={tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/>}
-        {!editingId && form.createCustomGroup && <label>{tr('Kam příjem / výdaj zařadit?','Where should this item go?')}<select value={form.group||'__new__'} onChange={event=>setForm({...form,group:event.target.value,createCustomGroup:event.target.value==='__new__'})}><option value="__new__">{tr('Vytvořit novou samostatnou část','Create a new separate section')}</option>{availableDestinationGroups(form.type).map(group=><option key={group.id} value={group.id}>{tr('Přidat do: ','Add to: ')+group.name}</option>)}</select></label>}
+        {!editingId && form.createCustomGroup && <><label>{tr('Kam příjem / výdaj zařadit?','Where should this item go?')}<select value={form.group||'__new__'} onChange={event=>setForm({...form,group:event.target.value,createCustomGroup:event.target.value==='__new__'})}><option value="__new__">{tr('Vytvořit novou samostatnou část','Create a new separate section')}</option>{availableDestinationGroups(form.type).map(group=><option key={group.id} value={group.id}>{tr('Přidat do: ','Add to: ')+group.name}</option>)}</select></label><label className="include-total-option"><input type="checkbox" checked={form.includeInTotals!==false} onChange={event=>setForm({...form,includeInTotals:event.target.checked})}/>{tr('Započítat do hlavních karet Příjmy / Výdaje / Výsledek','Include in the main Income / Expenses / Result cards')}</label></>}
         <Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/>
         {form.type==='income' && form.group==='work' && <Field label={tr('Očekávané datum výplaty','Expected payday')} name="expectedDate" type="date" form={form} setForm={setForm}/>}
       </>}
