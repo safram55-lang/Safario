@@ -196,7 +196,10 @@ function normalizeRotaryData(data) {
   if(!investments.some(item=>String(item.broker||'').toLowerCase()==='xtb'&&Number(item.monthlyContribution)>0))addRecurring('recurring-xtb','Pravidelná investice XTB',2000,'Investice');
   addRecurring('recurring-phone','Telefon',3000,'Telefon');
   addRecurring('recurring-pension','Penzijní spoření',300,'Penzijní spoření');
-  return {...data,cars,propertyDemoSeeded,properties,loans,investmentDemoSeeded,investments,financeLayoutVersion:3,financeGroups,financeGroupOrder:financeGroups.map(group=>group.id),customGroups,transactions};
+  const savedOrder=Array.isArray(data.financeGroupOrder)?data.financeGroupOrder.map(String):[];
+  const validOrder=savedOrder.filter(id=>financeGroups.some(group=>String(group.id)===id));
+  const financeGroupOrder=[...validOrder,...financeGroups.map(group=>String(group.id)).filter(id=>!validOrder.includes(id))];
+  return {...data,cars,propertyDemoSeeded,properties,loans,investmentDemoSeeded,investments,financeLayoutVersion:3,financeGroups,financeGroupOrder,customGroups,transactions};
 }
 
 const dataStorageKey = (userId = 'local-only') => userId && userId !== 'local-only' ? 'safario-data-' + userId : 'safario-data';
@@ -231,9 +234,9 @@ function loadData(userId = 'local-only') {
 }
 
 function SortableFinanceCard({ id, children, className = '' }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 20 : 'auto', opacity: isDragging ? 0.68 : 1, touchAction: 'pan-y' };
-  return <article ref={setNodeRef} style={style} className={className+(isDragging?' dragging':'')} {...attributes} {...listeners}>{children}</article>;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 20 : 'auto', opacity: isDragging ? 0.68 : 1 };
+  return <article ref={setNodeRef} style={style} className={className+(isDragging?' dragging':'')} {...attributes}><button ref={setActivatorNodeRef} type="button" className="finance-sort-handle" aria-label="Přesunout kartu" title="Podrž a přesuň kartu" {...listeners}><GripVertical size={18}/></button>{children}</article>;
 }
 
 function Dashboard({ user, onSignOut }) {
@@ -245,7 +248,7 @@ function Dashboard({ user, onSignOut }) {
   const localMutationRef = useRef(0);
   const [locked, setLocked] = useState(true);
   const accountName = data.profile?.fullName || user.user_metadata?.full_name || (user.email ? user.email.split('@')[0] : 'Michal Šafra');
-  const [profileForm, setProfileForm] = useState(() => ({ fullName: data.profile?.fullName || user.user_metadata?.full_name || 'Michal Šafra', email: data.profile?.email || user.email || '', phone: data.profile?.phone || '', street: data.profile?.street || '', city: data.profile?.city || '', postalCode: data.profile?.postalCode || '', country: data.profile?.country || 'Česká republika', birthDate: data.profile?.birthDate || '', businessName: data.profile?.businessName || 'SafraFilm', website: data.profile?.website || 'https://safrafilm.cz', ico: data.profile?.ico || '' }));
+  const [profileForm, setProfileForm] = useState(() => ({ fullName: data.profile?.fullName || user.user_metadata?.full_name || 'Michal Šafra', email: data.profile?.email || user.email || '', phone: data.profile?.phone || '', street: data.profile?.street || '', city: data.profile?.city || '', postalCode: data.profile?.postalCode || '', country: data.profile?.country || 'Česká republika', birthDate: data.profile?.birthDate || '1994-01-11', businessName: data.profile?.businessName || 'SafraFilm', website: data.profile?.website || 'https://safrafilm.cz', ico: data.profile?.ico || '' }));
   const accountInitials = String(accountName).split(/[ ._-]+/).filter(Boolean).slice(0,2).map(part => part[0].toUpperCase()).join('') || 'SA';
   useEffect(() => {
     if (locked) return;
@@ -577,7 +580,7 @@ function Dashboard({ user, onSignOut }) {
     } else setCloudStatus(tr('Všechna data byla vymazána.','All data has been cleared.'));
   };
   const exportBackup = () => { const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString(), app: 'SAFARIO' }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `safario-zaloha-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); };
-  const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments, cars: Array.isArray(parsed.cars) ? parsed.cars : [], customGroups: Array.isArray(parsed.customGroups) ? parsed.customGroups : [], hiddenGeneratedTransactions: Array.isArray(parsed.hiddenGeneratedTransactions) ? parsed.hiddenGeneratedTransactions : [], propertyDemoSeeded: true, investmentDemoSeeded: true }); alert(tr('Záloha byla obnovena.','Backup restored.')); } catch { alert(tr('Soubor není platná záloha SAFARIO.','This is not a valid SAFARIO backup.')); } }; reader.readAsText(file); };
+  const importBackup = (file) => { if (!file) return; const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(String(reader.result)); if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.properties) || !Array.isArray(parsed.loans) || !Array.isArray(parsed.investments)) throw new Error('Neplatná záloha'); save({ ...parsed, transactions: parsed.transactions, properties: parsed.properties, loans: parsed.loans, investments: parsed.investments, cars: Array.isArray(parsed.cars) ? parsed.cars : [], customGroups: Array.isArray(parsed.customGroups) ? parsed.customGroups : [], hiddenGeneratedTransactions: Array.isArray(parsed.hiddenGeneratedTransactions) ? parsed.hiddenGeneratedTransactions : [], propertyDemoSeeded: true, investmentDemoSeeded: true }); alert(tr('Záloha byla obnovena.','Backup restored.')); } catch { alert(tr('Soubor není platná záloha SAFARIO.','This is not a valid SAFARIO backup.')); } }; reader.readAsText(file); };
   const save = async (next) => {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
