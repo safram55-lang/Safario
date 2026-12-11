@@ -1254,3 +1254,55 @@ input[type=number]{-moz-appearance:textfield}
 .finance-sort-handle:active{cursor:grabbing;color:#e8c987;border-color:#c6a567}
 .finance-group-card .finance-group-title{padding-left:34px}
 .finance-drag-hint{display:none!important}
+
+
+/* SAFARIO 0.03.21 – interactive balance donut */
+.finance-balance-card{padding:clamp(16px,2.4vw,26px);border:1px solid #35485f;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,rgba(73,105,135,.13),transparent 58%),linear-gradient(145deg,#142438,#0d1826 72%);box-shadow:0 18px 44px rgba(0,0,0,.24);overflow:hidden}
+.balance-card-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.balance-card-heading h3{margin:6px 0 5px;color:#f0f3f7;font:800 clamp(18px,2.4vw,23px) Manrope,sans-serif;letter-spacing:-.45px}
+.balance-card-heading>div:first-child>small{color:#8e9eb1;font-size:10px;line-height:1.5}
+.balance-net-pill{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border:1px solid rgba(67,189,136,.28);border-radius:13px;background:rgba(67,189,136,.08);white-space:nowrap}
+.balance-net-pill small{color:#8fa89e;font-size:8px;font-weight:800;letter-spacing:1px}
+.balance-net-pill strong{color:#70d7a8;font:800 19px Manrope,sans-serif}
+.balance-net-pill.negative{border-color:rgba(227,93,104,.3);background:rgba(227,93,104,.08)}
+.balance-net-pill.negative strong{color:#f18a91}
+.balance-visual-layout{display:grid;grid-template-columns:minmax(205px,.9fr) minmax(250px,1fr) minmax(220px,.95fr);align-items:center;gap:clamp(14px,2.2vw,28px)}
+.balance-hover-panel{min-height:250px;padding:17px;border:1px solid rgba(145,164,188,.15);border-radius:17px;background:linear-gradient(150deg,rgba(255,255,255,.045),rgba(255,255,255,.015));display:flex;flex-direction:column;justify-content:center;transition:border-color .2s,background .2s,transform .2s;min-width:0}
+.balance-hover-panel.is-active{border-color:rgba(216,190,135,.38);background:linear-gradient(150deg,rgba(216,190,135,.10),rgba(255,255,255,.018));animation:balancePanelIn .2s ease-out}
+@keyframes balancePanelIn{from{opacity:.65;transform:translateX(-7px)}to{opacity:1;transform:translateX(0)}}
+.balance-detail-kicker{display:flex;align-items:center;gap:8px;color:#9eafc3;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.balance-detail-kicker i,.balance-legend-row>i{display:block;width:9px;height:9px;min-width:9px;border-radius:3px;box-shadow:0 0 12px currentColor}
+.balance-hover-panel h4{margin:12px 0 5px;color:#f2f4f7;font:800 16px Manrope,sans-serif;line-height:1.3}
+.balance-detail-total{color:#f3e5c4;font:850 24px Manrope,sans-serif;letter-spacing:-.6px}
+.balance-detail-type{margin-top:3px;color:#8e9eb1;font-size:9px}
+.balance-detail-rows{display:grid;gap:0;margin-top:14px;max-height:180px;overflow:auto}
+.balance-detail-row{display:flex;justify-content:space-between;align-items:flex-start;gap:9px;padding:9px 0;border-top:1px solid rgba(255,255,255,.075);font-size:10px}
+.balance-detail-row span{color:#b4c0cf;line-height:1.35;min-width:0}
+.balance-detail-row b{color:#f0f3f7;white-space:nowrap;font-size:10px}
+.balance-hover-empty{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.balance-hover-orb{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(216,190,135,.28);border-radius:11px;background:rgba(216,190,135,.08);color:#d8be87;font-size:22px}
+.balance-hover-empty b{color:#e6ebf2;font:750 13px Manrope,sans-serif}
+.balance-hover-empty small{max-width:180px;color:#8495aa;font-size:10px;line-height:1.6}
+.balance-donut-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.balance-donut{display:block;width:min(100%,320px);height:auto;overflow:visible;filter:drop-shadow(0 13px 22px rgba(0,0,0,.22))}
+.balance-donut-slice{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .18s ease,filter .18s ease,opacity .18s ease;outline:none}
+.balance-donut-slice:hover,.balance-donut-slice:focus-visible,.balance-donut-slice.is-hovered{filter:brightness(1.18) drop-shadow(0 5px 8px rgba(0,0,0,.32))}
+.balance-donut-center-label{fill:#8999ad;font:800 9px Manrope,sans-serif;letter-spacing:1.35px}
+.balance-donut-center-value{fill:#f4ead5;font:850 20px Manrope,sans-serif;letter-spacing:-.6px}
+.balance-donut-center-period{fill:#8192a8;font:800 8px Manrope,sans-serif;letter-spacing:1.4px}
+.balance-donut-caption{margin-top:7px;color:#7f90a5;font-size:9px;text-align:center}
+.balance-summary-side{display:grid;gap:16px;min-width:0}
+.balance-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.balance-stat{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.025)}
+.balance-stat small{display:block;color:#8798ac;font-size:8px;font-weight:900;letter-spacing:.8px}
+.balance-stat strong{display:block;margin-top:7px;overflow-wrap:anywhere;font:800 clamp(14px,1.5vw,19px) Manrope,sans-serif}
+.balance-stat.income strong{color:#70d7a8}
+.balance-stat.expense strong{color:#f08b91}
+.balance-legend{display:grid;gap:2px}
+.balance-legend-title{margin-bottom:5px;color:#8192a7;font-size:8px;font-weight:900;letter-spacing:1.15px}
+.balance-legend-row{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 6px;border-radius:8px;cursor:pointer;transition:background .15s,transform .15s}
+.balance-legend-row:hover,.balance-legend-row.is-active{background:rgba(255,255,255,.055);transform:translateX(2px)}
+.balance-legend-row span{flex:1;min-width:0;color:#b9c4d2;font-size:10px;overflow-wrap:anywhere}
+.balance-legend-row b{color:#e9edf3;font-size:10px;white-space:nowrap}
+@media(max-width:980px){.balance-visual-layout{grid-template-columns:minmax(190px,.9fr) minmax(230px,1fr)}.balance-hover-panel{grid-column:1;grid-row:1;min-height:220px}.balance-donut-wrap{grid-column:2;grid-row:1/3}.balance-summary-side{grid-column:1;grid-row:2}.balance-stat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.balance-card-heading{align-items:flex-start;flex-direction:column}.balance-net-pill{width:100%;flex-direction:row;align-items:center;justify-content:space-between}.balance-visual-layout{grid-template-columns:1fr;gap:15px}.balance-hover-panel,.balance-donut-wrap,.balance-summary-side{grid-column:1;grid-row:auto}.balance-hover-panel{min-height:170px;order:2}.balance-donut-wrap{order:1}.balance-summary-side{order:3}.balance-donut{width:min(88vw,300px)}.balance-hover-panel h4{font-size:14px}.balance-detail-rows{max-height:160px}}
