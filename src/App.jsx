@@ -11,7 +11,8 @@ import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, P
 
 const tr = (cs, en) => localStorage.getItem('safario-language') === 'en' ? (en || cs) : cs;
 const APP_VERSION = appPackage.version.split('.').slice(0, 3).join('.');
-const money = (n) => new Intl.NumberFormat(localStorage.getItem('safario-language') === 'en' ? 'en-GB' : 'cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);\nconst piePoint = (angle, radius=138) => ({ x:160+radius*Math.cos((angle-90)*Math.PI/180), y:160+radius*Math.sin((angle-90)*Math.PI/180) });\nconst pieSlicePath = (start,end) => { const span=end-start; if(span>=359.99) return 'M160 160 L160 22 A138 138 0 1 1 160 298 A138 138 0 1 1 160 22 Z'; const a=piePoint(start), b=piePoint(end); return 'M160 160 L'+a.x+' '+a.y+' A138 138 0 '+(span>180?1:0)+' 1 '+b.x+' '+b.y+' Z'; };
+const money = (n) => new Intl.NumberFormat(localStorage.getItem('safario-language') === 'en' ? 'en-GB' : 'cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);\nconst piePoint = (angle, radius=138) => ({ x:160+radius*Math.cos((angle-90)*Math.PI/180), y:160+radius*Math.sin((angle-90)*Math.PI/180) });
+const pieSlicePath = (start,end) => { const span=end-start; if(span>=359.99) return 'M160 160 L160 22 A138 138 0 1 1 160 298 A138 138 0 1 1 160 22 Z'; const a=piePoint(start), b=piePoint(end); return 'M160 160 L'+a.x+' '+a.y+' A138 138 0 '+(span>180?1:0)+' 1 '+b.x+' '+b.y+' Z'; };
 const initial = {
   transactions: [
     { id: 101, title: 'Zaměstnání – HZS (Dopravní podnik)', type: 'income', amount: 54000, group: 'employment-income-items', category: 'HZS – Dopravní podnik', date: '', frequency: 'monthly', note: 'Měsíční příjem 54 000 Kč podle dříve uvedených údajů. V aplikaci veden jako jedna pracovní položka, ne jako dva samostatné příjmy.' },
