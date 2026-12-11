@@ -44,11 +44,14 @@ function normalizeRotaryData(data) {
   let investments = Array.isArray(data.investments) ? data.investments : [];
   const importedPortfolioIds = new Set(investments.map(item => item.id));
   const screenshotPortfolios = [
-    {id:'portfolio-screenshot-main-15568',name:'Portfolio – hlavní přehled',symbol:'PORTFOLIO',assetType:'Portfolio účet',broker:'Neurčený broker – Main Portfolio',currency:'USD',value:15568.13,notes:'Samostatný účet z obrazovky Main Portfolio. Zobrazený výsledek +3 470,39 USD (+33,85 %). Broker z obrázku nelze spolehlivě určit pouze podle názvu obrazovky.'},
     {id:'portfolio-screenshot-account-14380',name:'eToro – hlavní účet',symbol:'ETORO',assetType:'Portfolio účet',broker:'eToro',currency:'USD',value:14380.90,notes:'eToro – celková hodnota účtu 14 380,90 USD. Z toho hotovost 1 843,72 USD a investováno 12 537,18 USD; ztráta na investované části 2 801,14 USD. Částky 12 537,18 a 1 843,72 jsou součástí celku, nezakládat jako další účty.'},
     {id:'portfolio-screenshot-trades-21757',name:'Moje obchody – investiční účet',symbol:'TRADES',assetType:'Portfolio účet',broker:'Neurčený broker – Moje obchody',currency:'USD',value:21757.08,notes:'Samostatný účet z obrazovky Moje obchody. Volné prostředky 2 113,41 USD a zisk -394,78 USD jsou doplňující údaje, nikoli další aktiva. Broker z dostupného snímku není bezpečně identifikovatelný.'}
   ];
-  investments = investments.map(item => item.id === 'portfolio-screenshot-account-14380' ? { ...item, name:'eToro – hlavní účet', symbol:'ETORO', broker:'eToro', notes:'eToro – celková hodnota účtu 14 380,90 USD. Z toho hotovost 1 843,72 USD a investováno 12 537,18 USD; ztráta na investované části 2 801,14 USD. Částky 12 537,18 a 1 843,72 jsou součástí celku, nezakládat jako další účty.' } : item);
+  investments = investments.filter(item => item.id !== 'portfolio-screenshot-main-15568').map(item => {
+    if (item.id === 'portfolio-screenshot-account-14380') return { ...item, name:'eToro – hlavní účet', symbol:'ETORO', broker:'eToro', notes:'eToro – celková hodnota účtu 14 380,90 USD. Z toho hotovost 1 843,72 USD a investováno 12 537,18 USD; ztráta na investované části 2 801,14 USD. Částky 12 537,18 a 1 843,72 jsou součástí celku, nezakládat jako další účty.' };
+    if (item.id === 'portfolio-screenshot-trades-21757') return { ...item, name:'XTB – investiční účet', symbol:'XTB', broker:'XTB', notes:'XTB – hodnota otevřených obchodů 21 757,08 USD. Volné prostředky 2 113,41 USD a zisk/ztráta -394,78 USD jsou doplňující údaje a nejsou další aktiva.' };
+    return item;
+  });
   investments = [...investments, ...screenshotPortfolios.filter(item => !importedPortfolioIds.has(item.id))];
   let cars = (Array.isArray(data.cars) ? data.cars : initial.cars).filter(car => car.id !== 'vehicle-skoda-fabia' && car.name !== 'Škoda Fabia');
   const knownVehicleIds = new Set(cars.map(car => car.id));
