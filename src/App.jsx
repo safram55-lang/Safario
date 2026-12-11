@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import appPackage from '../package.json';
 import { supabase } from './lib/supabase.js';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
-import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront } from 'lucide-react';
+import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront, GripVertical } from 'lucide-react';
 
 const tr = (cs, en) => localStorage.getItem('safario-language') === 'en' ? (en || cs) : cs;
 const APP_VERSION = appPackage.version.split('.').slice(0, 3).join('.');
