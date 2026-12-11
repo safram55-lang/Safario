@@ -285,17 +285,18 @@ function Dashboard({ user, onSignOut }) {
     const totalIncome = incomeRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
     const totalExpense = expenseRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
     const sections = [
-      { id:'all-income', title:'Příjmy', income:totalIncome, expense:0, rows:incomeRows, subtitle:'Všechny zařazené příjmy', kind:'income' },
-      { id:'all-expenses', title:'Výdaje', income:0, expense:totalExpense, rows:expenseRows, subtitle:'Všechny zařazené výdaje', kind:'expense' },
+      { id:'all-income', title:'Příjmy', income:totalIncome, expense:0, rows:incomeRows, subtitle:'Všechny zařazené příjmy', kind:'income', photo:incomeRows.find(x=>x.photoData)?.photoData },
+      { id:'all-expenses', title:'Výdaje', income:0, expense:totalExpense, rows:expenseRows, subtitle:'Všechny zařazené výdaje', kind:'expense', photo:expenseRows.find(x=>x.photoData)?.photoData },
       { id:'all-result', title:'Výsledek', income:totalIncome, expense:totalExpense, rows:[], subtitle:'Příjmy minus výdaje', kind:'result', isResult:true }
     ];
     (data.loans||[]).forEach(loan => sections.push({ id:'loan-'+loan.id, title:loan.name, income:0, expense:0, rows:[loan], subtitle:'Detail úvěru · splátka '+Number(loan.payment||0).toLocaleString('cs-CZ')+' Kč/měs.', isLoan:true, photo:loan.photoData }));
     (data.customGroups||[]).forEach(group => {
       const rows=(data.transactions||[]).filter(item=>item.group===group.id);
-      if(rows.length) sections.push({id:group.id,title:group.name,income:group.type==='income'?rows.reduce((sum,x)=>sum+Number(x.amount||0),0):0,expense:group.type==='expense'?rows.reduce((sum,x)=>sum+Number(x.amount||0),0):0,rows,subtitle:group.type==='income'?'Samostatná příjmová složka':'Samostatná výdajová složka',kind:group.type});
+      if(rows.length) sections.push({id:group.id,title:group.name,income:group.type==='income'?rows.reduce((sum,x)=>sum+Number(x.amount||0),0):0,expense:group.type==='expense'?rows.reduce((sum,x)=>sum+Number(x.amount||0),0):0,rows,subtitle:group.type==='income'?'Samostatná příjmová složka':'Samostatná výdajová složka',kind:group.type,photo:rows.find(x=>x.photoData)?.photoData});
     });
     (data.properties||[]).forEach(property=>sections.push({id:'property-'+property.id,title:property.name,income:0,expense:0,rows:[property],subtitle:'Nemovitost · '+(property.address||'adresa neuvedena'),isProperty:true,photo:property.photoData}));
     (data.cars||[]).forEach(car=>sections.push({id:'vehicle-'+car.id,title:car.name,income:0,expense:0,rows:[car],subtitle:'Majetek · '+(car.year||'rok neuveden'),isVehicle:true,photo:car.photoData}));
+    (data.investments||[]).forEach(item=>sections.push({id:'investment-'+item.id,title:item.name||item.symbol||'Investice',income:0,expense:0,rows:[item],subtitle:'Investice · '+(item.broker||'broker neuveden'),isInvestment:true,photo:item.photoData}));
     return sections;
   }, [data]);
   const dashboardOrder = useMemo(() => {
@@ -582,7 +583,7 @@ function Dashboard({ user, onSignOut }) {
   ];
   const openAdd = (kind) => { setEditingId(null); setForm(kind === 'property' ? {name:'',address:'',parcel:'',value:'',rent:'',debt:'',linkedLoanId:''} : kind === 'investment' ? { broker: 'XTB', currency: 'USD', name: '', symbol: '', assetType: 'Akcie', value: '', monthlyContribution: '', monthlyContributionFrom: new Date().toISOString().slice(0,7)+'-01' } : kind === 'car' ? { name:'',make:'',model:'',engine:'',year:'',mileage:'',insurer:'',insuranceAmount:'',insuranceFrequency:'yearly',insuranceDate:'',insuranceValidUntil:'',vignetteValidUntil:'',motValidUntil:'',loanPayment:'',oilType:'',oilCapacityLiters:'',notes:'' } : { date: new Date().toISOString().slice(0, 10), type: 'expense', group: 'otherExpenses' }); setModal(kind); };
   const openEditInvestment = (item) => { setEditingId(item.id); setForm({ name: item.name, symbol: item.symbol || '', assetType: item.assetType || 'Akcie', broker: item.broker || 'XTB', currency: item.currency || 'CZK', value: String(item.value ?? 0), monthlyContribution: String(item.monthlyContribution ?? ''), monthlyContributionFrom: item.monthlyContributionFrom || new Date().toISOString().slice(0,7)+'-01' }); setOcrText(''); setOcrStatus(''); setModal('investment'); };
-  const openEditProperty = (item) => { setEditingId(item.id); setForm({ ...item }); setModal('property'); };
+  const openEditProperty = (item) => { setEditingId(item.id); setForm({ ...item, linkedLoanId:(data.loans||[]).find(loan=>String(loan.propertyId)===String(item.id))?.id||'' }); setModal('property'); };
   const openEditCar = (item) => { setEditingId(item.id); setForm({ ...item }); setModal('car'); };
   const exportCarCalendar = (car) => {
     const pad = n => String(n).padStart(2, '0');
@@ -764,7 +765,7 @@ function Dashboard({ user, onSignOut }) {
           <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
             <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
               <div className="finance-section-grid">
-                {orderedDashboardSections.map(section=><SortableFinanceCard key={section.id} id={section.id} onOpen={()=>{if(section.isLoan){setSelectedLoan(section.rows[0]);setModal('loanDetail')}else if(section.isProperty){openEditProperty(section.rows[0])}else if(section.isVehicle){openEditCar(section.rows[0]);setPage('Vozový park')}else if(section.isResult){setPage(language==='en'?'Transactions':'Pohyby')}else setActiveTile(section.id)}}>
+                {orderedDashboardSections.map(section=><SortableFinanceCard key={section.id} id={section.id} onOpen={()=>{if(section.isLoan){setSelectedLoan(section.rows[0]);setModal('loanDetail')}else if(section.isProperty){openEditProperty(section.rows[0])}else if(section.isVehicle){openEditCar(section.rows[0]);setPage('Vozový park')}else if(section.isInvestment){openEditInvestment(section.rows[0]);setPage(language==='en'?'Investments':'Investice')}else if(section.isResult){setPage(language==='en'?'Transactions':'Pohyby')}else setActiveTile(section.id)}}>
                   <div className="finance-section-head"><div>{section.photo && <img className="finance-card-photo" src={section.photo} alt=""/>}<span className="eyebrow">{section.isLoan?tr('ÚVĚR','LOAN'):section.isProperty?tr('NEMOVITOST','PROPERTY'):section.isVehicle?tr('VOZIDLO','VEHICLE'):section.kind==='income'?tr('PŘÍJMY','INCOME'):section.kind==='expense'?tr('VÝDAJE','EXPENSES'):section.isResult?tr('BILANCE','BALANCE'):tr('FINANČNÍ ČÁST','FINANCIAL SECTION')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
                   <div className="finance-values">
                     <div className="finance-value-box income"><small>{tr('PŘÍJMY','INCOME')}</small><b>{money(section.income)}</b></div>
@@ -772,7 +773,7 @@ function Dashboard({ user, onSignOut }) {
                   </div>
                   <div className="finance-result"><span>{tr('VÝSLEDEK · PŘÍJMY − VÝDAJE','RESULT · INCOME − EXPENSES')}</span><b className={(section.income-section.expense)>=0?'green':'red'}>{money(section.income-section.expense)}</b></div>
                   {section.isLoan && <div className="finance-meta">{tr('Zůstatek úvěru: ','Outstanding: ')}{section.rows[0].balance==null?tr('neuveden','not provided'):money(section.rows[0].balance)}{section.rows[0].interestRate?' · '+section.rows[0].interestRate+' %':''}{section.rows[0].fixationEndDate?' · '+tr('fixace do','fixed until')+' '+section.rows[0].fixationEndDate:''}</div>}{section.rows[0]?.notes && <div className="finance-meta">{section.rows[0].notes}</div>}
-                  {section.isProperty && <div className="finance-meta">{money(section.rows[0].value||0)} · {tr('hodnota nemovitosti','property value')}</div>}{section.isVehicle && <div className="finance-meta">{section.rows[0].make||''} {section.rows[0].model||''} · {section.rows[0].year||'—'} · {section.rows[0].mileage?Number(section.rows[0].mileage).toLocaleString('cs-CZ')+' km':'nájezd neuveden'}</div>}{section.isResult && <div className="finance-meta">{tr('Automatický součet všech příjmů a výdajů.','Automatic total of all income and expenses.')}</div>}{!section.isLoan && !section.isProperty && !section.isVehicle && section.rows.length>0 && <div className="finance-breakdown">{section.rows.map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount??row.payment)}</b></div>)}</div>}
+                  {section.isProperty && <div className="finance-meta">{money(section.rows[0].value||0)} · {tr('hodnota nemovitosti','property value')}</div>}{section.isVehicle && <div className="finance-meta">{section.rows[0].make||''} {section.rows[0].model||''} · {section.rows[0].year||'—'} · {section.rows[0].mileage?Number(section.rows[0].mileage).toLocaleString('cs-CZ')+' km':'nájezd neuveden'}</div>}{section.isInvestment && <div className="finance-meta">{Number(section.rows[0].value||0).toLocaleString('cs-CZ')} {section.rows[0].currency||'CZK'} · {section.rows[0].symbol||''}</div>}{section.isResult && <div className="finance-meta">{tr('Automatický součet všech příjmů a výdajů.','Automatic total of all income and expenses.')}</div>}{!section.isLoan && !section.isProperty && !section.isVehicle && section.rows.length>0 && <div className="finance-breakdown">{section.rows.map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount??row.payment)}</b></div>)}</div>}
                 </SortableFinanceCard>)}
               </div>
             </SortableContext>
