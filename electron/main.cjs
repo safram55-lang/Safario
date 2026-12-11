@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, shell } = require('electron');
 const path = require('node:path');
 
 function createWindow() {
@@ -15,6 +15,11 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true
     }
+  });
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
+    return { action: 'deny' };
   });
 
   const indexFile = path.join(app.getAppPath(), 'dist', 'index.html');
