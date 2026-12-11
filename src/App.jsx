@@ -97,13 +97,17 @@ function normalizeRotaryData(data) {
   properties = properties.map(property => property.id === 'property-house-zelezna' && Number(property.value || 0) === 0
     ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: 16000000 }
     : property);
+  properties = properties.map(property => {
+    if (property.id === 'property-flat-kraluv-dvur') return { ...property, name: 'Byt – Nad Stadionem 344', address: 'Nad Stadionem 344, Králův Dvůr', rent: Number(property.rent) === 16000 ? 0 : property.rent, debt: Number(property.debt) === 2840000 ? 0 : property.debt, notes: property.notes || 'Měsíční předpis služeb 4 300 Kč byl uveden pro rok 2025; nedoplatek za rok 2024 činil 675 Kč.' };
+    if (property.id === 'property-flat-beroun') return { ...property, name: 'Byt – Pod Homolkou 1706, byt 104', address: 'Pod Homolkou 1706, byt 104, Beroun', rent: Number(property.rent) === 12000 ? 0 : property.rent, notes: property.notes || 'Měsíční předpis služeb 4 000 Kč od 1. 4. 2025; nedoplatek za rok 2024 činil 675 Kč.' };
+    return property;
+  });
   // Existing user-entered property values are preserved.
   if (!propertyDemoSeeded && loans.length === initial.loans.length) {
     loans = loans.map((loan, index) => ({ ...loan, propertyId: loan.propertyId || initial.loans[index]?.propertyId }));
   }
   // Import confirmed mortgage details from the user's bank screenshots.
   loans = loans.map(loan => {
-    if (loan.id === 201 && Number(loan.payment) === 15400) return { ...loan, balance: null, payment: 10045, originalAmount: null, interestRate: null, notes: 'Měsíční splátka 10 045 Kč podle staršího uživatelem uvedeného údaje z 28. 11. 2025. Aktuální zůstatek, úrok a termín splátky nejsou doloženy.' };
     if (loan.id === 201 && Number(loan.payment) === 15400) return { ...loan, balance: null, payment: 10045, originalAmount: null, interestRate: null, notes: 'Měsíční splátka 10 045 Kč podle staršího uživatelem uvedeného údaje z 28. 11. 2025. Aktuální zůstatek, úrok a termín splátky nejsou doloženy.' };
     if (loan.id === 202 && Number(loan.balance) === 3950000 && Number(loan.payment) === 19500) {
       return { ...loan, name: 'Hypoúvěr – byt Pod Homolkou 1706, byt 104', balance: 3876652.48, originalAmount: 3990000, payment: 20219.25, interestRate: 4.49, fixationEndDate: '2027-12-31', contractDate: '2024-12-13', applicationDate: '2024-11-27', expectedPayoffDate: '2055-02-25', propertyId: 'property-flat-beroun', contractNumber: '3965100552' };
@@ -162,7 +166,8 @@ function loadData(userId = 'local-only') {
     data.transactions = (data.transactions || []).filter(x => !(
       (x.id === 1 && x.title === 'Nájem – byt 1') ||
       (x.id === 2 && x.title === 'Nájem – byt 2') ||
-      (x.id === 3 && x.title === 'Splátka hypotéky')
+      (x.id === 3 && x.title === 'Splátka hypotéky') ||
+      ([105,106,107,108,109].includes(Number(x.id)) && ['Pravidelná investice XTB','Telefon','Důchodce','Poplatky – byt 1','Poplatky – byt 2'].includes(x.title))
     ));
     data.properties = (data.properties || []).filter(x => !(
       (x.id === 1 && x.name === 'Byt 1' && Number(x.rent) === 16000) ||
@@ -713,10 +718,10 @@ function Dashboard({ user, onSignOut }) {
     return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
   };
   const upcomingPayments = [
-    ...(data.transactions||[]).filter(t=>t.type==='income' && (t.group==='work' || t.category==='Práce')).map(t=>({title:t.title||'Výplata',amount:t.amount,date:nextMonthlyDate(t.expectedDate),type:'income'})),
-    ...(data.properties||[]).filter(p=>Number(p.rent)>0).map(p=>({title:'Nájem – '+(p.name||'nemovitost'),amount:p.rent,date:nextMonthlyDate(p.rentDueDate),type:'income'})),
-    ...(data.loans||[]).filter(l=>Number(l.payment)>0).map(l=>({title:'Splátka – '+(l.name||'úvěr'),amount:l.payment,date:nextMonthlyDate(l.nextPaymentDate),type:'expense'}))
-  ].sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')).slice(0,8);
+    ...(data.transactions||[]).filter(t=>t.type==='income').map(t=>({title:t.title||'Příjem',amount:t.amount,date:nextMonthlyDate(t.expectedDate||t.date),frequency:t.frequency||'',type:'income'})),
+    ...(data.properties||[]).filter(p=>Number(p.rent)>0).map(p=>({title:'Nájem – '+(p.name||'nemovitost'),amount:p.rent,date:nextMonthlyDate(p.rentDueDate),frequency:'monthly',type:'income'})),
+    ...(data.loans||[]).filter(l=>Number(l.payment)>0).map(l=>({title:'Splátka – '+(l.name||'úvěr'),amount:l.payment,date:nextMonthlyDate(l.nextPaymentDate),frequency:'monthly',type:'expense'}))
+  ].sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')).slice(0,10);
   const upcomingIncome = upcomingPayments.filter(item => item.type === 'income');
   const upcomingExpenses = upcomingPayments.filter(item => item.type === 'expense');
   if (locked) {
@@ -769,11 +774,11 @@ function Dashboard({ user, onSignOut }) {
           <div className="upcoming-columns">
             <div className="upcoming-column">
               <div className="upcoming-column-head income-head"><span>{tr('OČEKÁVANÉ PŘÍJMY','EXPECTED INCOME')}</span><b>{money(upcomingIncome.reduce((sum,item)=>sum+Number(item.amount||0),0))}</b></div>
-              {upcomingIncome.length ? upcomingIncome.map((item,index)=><div className="upcoming-item" key={'income-'+item.title+'-'+index}><div className="upcoming-date income-date">{item.date ? new Date(item.date+'T12:00:00').toLocaleDateString(language==='en'?'en-GB':'cs-CZ') : '—'}</div><div className="upcoming-item-main"><b>{item.title}</b><small>{tr('Plánovaný příjem','Expected income')}</small></div><strong className="green">+{money(item.amount)}</strong></div>) : <Empty text={tr('Zatím nejsou plánované příjmy.','No expected income yet.')}/>}
+              {upcomingIncome.length ? upcomingIncome.map((item,index)=><div className="upcoming-item" key={'income-'+item.title+'-'+index}><div className="upcoming-date income-date">{item.date ? new Date(item.date+'T12:00:00').toLocaleDateString(language==='en'?'en-GB':'cs-CZ') : item.frequency==='monthly' ? tr('Měsíčně','Monthly') : '—'}</div><div className="upcoming-item-main"><b>{item.title}</b><small>{tr('Plánovaný příjem','Expected income')}</small></div><strong className="green">+{money(item.amount)}</strong></div>) : <Empty text={tr('Zatím nejsou plánované příjmy.','No expected income yet.')}/>}
             </div>
             <div className="upcoming-column">
               <div className="upcoming-column-head expense-head"><span>{tr('PLÁNOVANÉ PLATBY','EXPECTED PAYMENTS')}</span><b>{money(upcomingExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0))}</b></div>
-              {upcomingExpenses.length ? upcomingExpenses.map((item,index)=><div className="upcoming-item" key={'expense-'+item.title+'-'+index}><div className="upcoming-date expense-date">{item.date ? new Date(item.date+'T12:00:00').toLocaleDateString(language==='en'?'en-GB':'cs-CZ') : '—'}</div><div className="upcoming-item-main"><b>{item.title}</b><small>{tr('Plánovaná platba','Expected payment')}</small></div><strong className="red">−{money(item.amount)}</strong></div>) : <Empty text={tr('Zatím nejsou plánované platby.','No expected payments yet.')}/>}
+              {upcomingExpenses.length ? upcomingExpenses.map((item,index)=><div className="upcoming-item" key={'expense-'+item.title+'-'+index}><div className="upcoming-date expense-date">{item.date ? new Date(item.date+'T12:00:00').toLocaleDateString(language==='en'?'en-GB':'cs-CZ') : item.frequency==='monthly' ? tr('Měsíčně','Monthly') : '—'}</div><div className="upcoming-item-main"><b>{item.title}</b><small>{tr('Plánovaná platba','Expected payment')}</small></div><strong className="red">−{money(item.amount)}</strong></div>) : <Empty text={tr('Zatím nejsou plánované platby.','No expected payments yet.')}/>}
             </div>
           </div>
           <small className="fx-form-note">{tr('Výplatu upravíš v detailu příjmu, nájem u nemovitosti a splátku u úvěru. Částky se automaticky promítnou do bilance.','Edit salary under income, rent under properties and installments under loans. Amounts automatically flow into the balance.')}</small>
