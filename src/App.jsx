@@ -316,7 +316,7 @@ function Dashboard({ user, onSignOut }) {
   };
   const availableDestinationGroups = type => {
     const base=type==='income'?'otherIncome':'otherExpenses';
-    const groups=(data.transactions||[]).some(x=>x.type===type&&x.group===base)?[{id:base,name:type==='income'?tr('Ostatní příjmy','Other income'):tr('Ostatní výdaje','Other expenses')}]:[];
+    const groups=[{id:base,name:type==='income'?tr('Hlavní příjmy','Main income'):tr('Hlavní výdaje','Main expenses')}];
     (data.customGroups||[]).filter(g=>g.type===type).forEach(g=>groups.push({id:g.id,name:g.name}));
     return groups;
   };
@@ -685,8 +685,18 @@ function Dashboard({ user, onSignOut }) {
     const id = Date.now();
     if (modal === 'transaction') {
       const type=form.type||'expense';let group=form.group||(type==='income'?'otherIncome':'otherExpenses');let customGroups=data.customGroups||[];
-      if(!editingId&&(form.createCustomGroup||group==='__new__')){group='custom-'+type+'-'+id;customGroups=[...customGroups,{id:group,name:String(form.title||'').trim()||(type==='income'?'Další příjem':'Další výdaj'),type}];}
-      const transaction={...form,type,id:editingId||id,amount:Number(form.amount),group,includeInTotals:form.includeInTotals!==false};delete transaction.createCustomGroup;
+      let includeInTotals=true;
+      if(!editingId&&(form.createCustomGroup||group==='__new__')){
+        if(group==='__new__'){
+          group='custom-'+type+'-'+id;
+          customGroups=[...customGroups,{id:group,name:String(form.title||'').trim()||(type==='income'?'Další příjem':'Další výdaj'),type,includeInTotals:false}];
+          includeInTotals=false;
+        } else {
+          const selectedGroup=customGroups.find(item=>String(item.id)===String(group));
+          includeInTotals=selectedGroup?selectedGroup.includeInTotals!==false:true;
+        }
+      } else if(editingId) includeInTotals=form.includeInTotals!==false;
+      const transaction={...form,type,id:editingId||id,amount:Number(form.amount),group,includeInTotals};delete transaction.createCustomGroup;
       save({...data,customGroups,transactions:editingId?data.transactions.map(x=>x.id===editingId?transaction:x):[transaction,...data.transactions]});
     }
     if (modal === 'newGroup') { const name = String(form.name || '').trim(); if (!name) { alert(tr('Zadej název nové složky.','Enter a name for the new category.')); return; } const group = { id: 'custom-' + form.type + '-' + id, name, type: form.type === 'income' ? 'income' : 'expense' }; save({ ...data, customGroups: [...(data.customGroups || []), group] }); }
@@ -853,7 +863,7 @@ function Dashboard({ user, onSignOut }) {
         </>}
         {form.type==='income' && form.group!=='work' && <Field label={tr('Zdroj příjmu','Income source')} name="category" form={form} setForm={setForm}/>}
         {form.type==='expense' && <Field label={tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/>}
-        {!editingId && form.createCustomGroup && <><label>{tr('Kam příjem / výdaj zařadit?','Where should this item go?')}<select value={form.group||'__new__'} onChange={event=>setForm({...form,group:event.target.value,createCustomGroup:event.target.value==='__new__'})}><option value="__new__">{tr('Vytvořit novou samostatnou část','Create a new separate section')}</option>{availableDestinationGroups(form.type).map(group=><option key={group.id} value={group.id}>{tr('Přidat do: ','Add to: ')+group.name}</option>)}</select></label><label className="include-total-option"><input type="checkbox" checked={form.includeInTotals!==false} onChange={event=>setForm({...form,includeInTotals:event.target.checked})}/>{tr('Započítat do hlavních karet Příjmy / Výdaje / Výsledek','Include in the main Income / Expenses / Result cards')}</label></>}
+        {!editingId && form.createCustomGroup && <><label>{tr('Kam položku zařadit?','Where should this item go?')}<select value={form.group||'__new__'} onChange={event=>{const group=event.target.value;const selected=(data.customGroups||[]).find(item=>String(item.id)===String(group));setForm({...form,group,createCustomGroup:group==='__new__',includeInTotals:group==='__new__'?false:(selected?selected.includeInTotals!==false:true)});}}><option value="__new__">{tr('Vlastní část pod celkovým výsledkem','Own section below the total result')}</option>{availableDestinationGroups(form.type).map(group=><option key={group.id} value={group.id}>{tr('Přidat do: ','Add to: ')+group.name}</option>)}</select><small className="fx-form-note">{tr('Vlastní část bude mít vlastní výsledek a nebude započítána podruhé do hlavního součtu.','A separate section has its own result and is not double-counted in the main total.')}</small></label></>}
         <Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/>
         {form.type==='income' && form.group==='work' && <Field label={tr('Očekávané datum výplaty','Expected payday')} name="expectedDate" type="date" form={form} setForm={setForm}/>}
       </>}
