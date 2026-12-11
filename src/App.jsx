@@ -502,12 +502,18 @@ function Dashboard({ user, onSignOut }) {
   const exportCarCalendar = (car) => {
     const pad = n => String(n).padStart(2, '0');
     const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
+    const normalizeDate = value => {
+      const raw = String(value || '').trim();
+      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return raw;
+      const match = raw.match(/^(\\d{1,2})[./](\\d{1,2})[./](\\d{4})$/);
+      return match ? match[3]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[1]).padStart(2,'0') : '';
+    };
     const items = [
       ['Další platba pojištění', car.insuranceDate],
-      ['Platnost pojištění', car.insuranceValidUntil],
-      ['Dálniční známka', car.vignetteValidUntil],
-      ['Technická kontrola (STK)', car.motValidUntil]
-    ].filter(([, date]) => /^\d{4}-\d{2}-\d{2}$/.test(date || ''));
+      ['Platnost pojištění', car.insuranceValidUntil || car.insuranceValidTo || car.insuranceExpiry],
+      ['Dálniční známka', car.vignetteValidUntil || car.vignetteExpiry],
+      ['Technická kontrola (STK)', car.motValidUntil || car.stkValidUntil || car.motExpiry]
+    ].map(([label, date]) => [label, normalizeDate(date)]).filter(([, date]) => Boolean(date));
     if (!items.length) { alert('Nejdřív vyplň alespoň jedno datum platnosti.'); return; }
     const carName = car.name || [car.make, car.model].filter(Boolean).join(' ') || 'Vozidlo';
     const dateOnly = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
@@ -542,6 +548,8 @@ function Dashboard({ user, onSignOut }) {
         if (navigator.canShare?.({files:[file]}) && navigator.share) { await navigator.share({title:'SAFARIO – termíny vozidla', files:[file]}); return; }
         const url = URL.createObjectURL(new Blob([calendar], {type:'text/calendar;charset=utf-8'}));
         const a = document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+        // Open Google's calendar import screen on desktop so the downloaded ICS can be imported immediately.
+        if (!Capacitor.isNativePlatform()) window.open('https://calendar.google.com/calendar/u/0/r/settings/import', '_blank', 'noopener,noreferrer');
       } catch (error) { alert('Kalendář se nepodařilo předat do telefonu: '+(error?.message||'zkus to znovu')); }
     };
     shareCalendar();
