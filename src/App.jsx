@@ -533,8 +533,8 @@ function Dashboard({ user, onSignOut }) {
     const shareCalendar = async () => {
       try {
         if (Capacitor.isNativePlatform()) {
-          const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
-          const saved = await Filesystem.writeFile({ path:fileName, data:calendar, directory:Directory.Cache, recursive:true });
+          const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+          const saved = await Filesystem.writeFile({ path:fileName, data:calendar, directory:Directory.Cache, encoding:Encoding.UTF8, recursive:true });
           await Share.share({ title:'SAFARIO – termíny vozidla', text:'Termíny pojištění, dálniční známky a STK. Otevři soubor v kalendáři.', url:saved.uri, dialogTitle:'Přidat termíny do kalendáře' });
           return;
         }
@@ -928,7 +928,7 @@ export default function App() {
     event.preventDefault(); setBusy(true); setAuthError('');
     try {
       const cleanEmail = email.trim().toLowerCase();
-      if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) throw new Error(tr('Zadej platnou e-mailovou adresu.','Enter a valid email address.'));
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error(tr('Zadej platnou e-mailovou adresu.','Enter a valid email address.'));
       if (!password || password.length < 8) throw new Error(tr('Heslo musí mít alespoň 8 znaků.','Password must contain at least 8 characters.'));
       if (authMode === 'signup') {
         if (!displayName.trim()) throw new Error(tr('Zadej své jméno.','Enter your name.'));
@@ -938,7 +938,7 @@ export default function App() {
         localStorage.setItem('safario-last-email',cleanEmail);
         localStorage.setItem('safario-last-name',displayName.trim());
         if (created.session) { setSession(created.session); setAuthError(''); }
-        else { setAuthMode('login'); setAuthError(tr('Účet je vytvořen. Potvrď e-mail v doručené zprávě a potom se přihlas stejným heslem.','Account created. Confirm your email from the message we sent, then sign in with the same password.')); }
+        else { setOtpSent(true); setEmailOtp(''); setAuthError(tr('Na e-mail jsme odeslali ověřovací kód. Zadej ho níže a dokonči registraci.','We sent a verification code to your email. Enter it below to finish registration.')); }
       } else {
         const { data: signed, error } = await supabase.auth.signInWithPassword({ email:cleanEmail, password });
         if (error) throw error;
@@ -948,6 +948,32 @@ export default function App() {
         setSession(signed.session);
       }
     } catch (error) { setAuthError(error?.message || tr('Přihlášení se nepodařilo.','Could not sign in.')); }
+    finally { setBusy(false); }
+  };
+  const verifyEmailCode = async (event) => {
+    event.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    const token = emailOtp.replace(/\s/g, '');
+    if (!/^\d{6}$/.test(token)) { setAuthError(tr('Zadej šestimístný ověřovací kód z e-mailu.','Enter the six-digit verification code from your email.')); return; }
+    setBusy(true); setAuthError('');
+    try {
+      const { data: verified, error } = await supabase.auth.verifyOtp({ email: cleanEmail, token, type: 'signup' });
+      if (error) throw error;
+      if (!verified?.session || !verified?.user?.email_confirmed_at) throw new Error(tr('E-mail se nepodařilo ověřit. Zkus kód poslat znovu.','Email could not be verified. Request a new code and try again.'));
+      setOtpSent(false);
+      setEmailOtp('');
+      setSession(verified.session);
+      setAuthError('');
+    } catch (error) { setAuthError(error?.message || tr('Ověření e-mailu se nepodařilo.','Email verification failed.')); }
+    finally { setBusy(false); }
+  };
+  const resendEmailCode = async () => {
+    setBusy(true); setAuthError('');
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: window.location.origin } });
+      if (error) throw error;
+      setAuthError(tr('Nový ověřovací kód jsme odeslali.','A new verification code has been sent.'));
+    } catch (error) { setAuthError(error?.message || tr('Kód se nepodařilo odeslat.','Could not resend the code.')); }
     finally { setBusy(false); }
   };
   const resetPassword = async () => {
@@ -960,6 +986,22 @@ export default function App() {
     } catch (error) { setAuthError(error?.message || 'E-mail pro obnovu hesla se nepodařilo odeslat.'); }
     finally { setBusy(false); }
   };
+  if (otpSent && !session?.user && supabase) return (
+    <div style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'radial-gradient(circle at top,#20334a,#0b1421 65%)',padding:20,color:'#f4f0e8'}}>
+      <form onSubmit={verifyEmailCode} style={{width:'min(100%,420px)',background:'#142236',border:'1px solid #34445a',borderRadius:18,padding:28,boxShadow:'0 20px 70px #0008'}}>
+        <div className="auth-header"><img className="auth-full-logo" src={import.meta.env.BASE_URL + 'safario-logo.svg'} alt="SAFARIO"/></div>
+        <h2>{tr('Ověření e-mailu','Verify your email')}</h2>
+        <p style={{color:'#9aa9bd',fontSize:13}}>{tr('Na adresu ','We sent a code to ')}<b>{email}</b>{tr(' jsme poslali šestimístný kód. Zadej ho pro dokončení registrace.',' Enter the six-digit code to finish creating your account.')}</p>
+        <label style={{display:'block',marginTop:20,fontSize:12}}>{tr('Ověřovací kód','Verification code')}
+          <input required autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailOtp} onChange={e=>setEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} style={{display:'block',width:'100%',padding:14,marginTop:6,background:'#0c1726',border:'1px solid #43536a',borderRadius:8,color:'white',fontSize:22,letterSpacing:8,textAlign:'center'}}/>
+        </label>
+        {authError&&<p style={{color:authError.includes('odeslali')?'#70d0a5':'#f2a4a4',fontSize:12}}>{authError}</p>}
+        <button disabled={busy} type="submit" style={{width:'100%',marginTop:20,padding:13,border:0,borderRadius:8,background:'#c5a15e',color:'#101827',fontWeight:800}}>{busy?tr('Ověřuji…','Verifying…'):tr('Ověřit e-mail a pokračovat','Verify email and continue')}</button>
+        <button type="button" disabled={busy} onClick={resendEmailCode} style={{width:'100%',marginTop:12,padding:10,border:0,background:'transparent',color:'#e4c27e'}}>{tr('Poslat nový kód','Send a new code')}</button>
+        <button type="button" onClick={()=>{setOtpSent(false);setEmailOtp('');setAuthError('');setAuthMode('signup');}} style={{width:'100%',marginTop:8,padding:9,border:0,background:'transparent',color:'#9aa9bd'}}>{tr('Zpět na registraci','Back to registration')}</button>
+      </form>
+    </div>
+  );
   if (!introDone || (supabase && authLoading)) return (
     <div className='safario-splash'>
       <div className='startup-scene'>
