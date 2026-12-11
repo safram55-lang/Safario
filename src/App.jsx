@@ -54,6 +54,7 @@ function normalizeRotaryData(data) {
   let cars = (Array.isArray(data.cars) ? data.cars : initial.cars).filter(car => car.id !== 'vehicle-skoda-fabia' && car.name !== 'Škoda Fabia');
   const knownVehicleIds = new Set(cars.map(car => car.id));
   cars = [...cars, ...initial.cars.filter(car => !knownVehicleIds.has(car.id))];
+  cars = cars.map(car => car.id === 'vehicle-skoda-octavia-19tdi' && Number(car.insuranceAmount || 0) === 0 ? { ...car, insuranceAmount: 4500, insuranceFrequency: 'yearly' } : car);
   // Do not create fictitious demo portfolios. Portfolio values are entered only when confirmed.
   const investmentDemoSeeded = true;
   let properties = Array.isArray(data.properties) ? data.properties : [];
@@ -160,7 +161,11 @@ function loadData(userId = 'local-only') {
     const saved = JSON.parse(stored || '{}');
     const data = { ...initial, ...saved };
     if (!Array.isArray(saved.transactions)) data.transactions = initial.transactions;
-    data.transactions = data.transactions.map(x => x.title === 'Mzda – hasiči' ? {...x, title:'Příjem ze zaměstnání', category:'Práce'} : x);
+    data.transactions = data.transactions.map(x => {
+      if (x.title === 'Mzda – hasiči' || x.id === 101) return { ...x, title: 'Příjem – hasiči', category: 'Práce – hasiči', group: 'work', frequency: x.frequency || 'monthly' };
+      if (x.id === 102 && x.category === 'SafraFilm') return { ...x, frequency: x.frequency || 'monthly', note: x.note || 'Měsíční částka 40 000 Kč; samostatně uvedený roční zisk podnikání 600 000 Kč není přičítán podruhé.' };
+      return x;
+    });
     if (!Array.isArray(saved.loans)) data.loans = initial.loans;
     // Remove only the original demo records shipped with early SAFARIO versions.
     data.transactions = (data.transactions || []).filter(x => !(
@@ -1017,7 +1022,7 @@ function ProgressMeter({ label, value, tone = 'income' }) {
     <div className="money-meter-scale"><span>0 Kč</span><span>{tr('Cíl 300 000 Kč','Scale 300,000 CZK')}{amount>300000?' · '+tr('nad limitem','above scale'):''}</span><span>300 000 Kč</span></div>
   </div>;
 }
-function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id} draggable onDragStart={event=>{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-safario-transaction',String(x.id));}}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || tr('Ostatní','Other')} · {x.date || tr('Bez data','No date')} · {tr('Přetáhni na dlaždici přehledu pro změnu zařazení','Drag onto an overview tile to reclassify')}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{Number(x.amount)<0?'−':(x.type === 'income' ? '+' : '−')}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title={tr('Smazat','Delete')} onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text={tr('Zatím tu nejsou žádné pohyby. Přidej první záznam.','There are no transactions yet. Add your first record.')}/>; }
+function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || tr('Ostatní','Other')} · {x.date || (x.frequency==='monthly'?tr('Měsíčně','Monthly'):tr('Bez data','No date'))}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{Number(x.amount)<0?'−':(x.type === 'income' ? '+' : '−')}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title={tr('Smazat','Delete')} onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text={tr('Zatím tu nejsou žádné pohyby. Přidej první záznam.','There are no transactions yet. Add your first record.')}/>; }
 
 
 export default function App() {
