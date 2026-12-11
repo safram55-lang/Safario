@@ -175,7 +175,7 @@ function normalizeRotaryData(data) {
       else if(['otherIncome','rental-income','business-income'].includes(String(group)))group=otherIncomeGroup?.incomeGroupId||incomeTarget;
       else if(!validIncomeGroups.has(String(group)))group=incomeTarget;
     } else {
-      if(String(x.category||'').toLowerCase().includes('hypot')||String(x.id).startsWith('auto-loan-')||['mortgages-expense','finance-expense-items'].includes(String(group)))group=expenseTarget;
+      if(String(x.category||'').toLowerCase().includes('hypot')||String(x.title||'').toLowerCase().includes('hypot')||String(x.id).startsWith('auto-loan-')||String(group)==='mortgages-expense')group=expenseTarget;
       else if(['otherExpenses','business-expense','employment-expense'].includes(String(group))||!validExpenseGroups.has(String(group)))group=otherExpenseGroup?.expenseGroupId||expenseTarget;
     }
     return {...x,group,includeInTotals:x.includeInTotals!==false};
