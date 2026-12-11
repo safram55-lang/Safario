@@ -285,7 +285,7 @@ function Dashboard({ user, onSignOut }) {
     const sections = [
       { id: 'work', title: 'Práce – hasiči', income: workRows.reduce((sum,item)=>sum+Number(item.amount||0),0), expense: 0, rows: workRows, subtitle: 'Příjem ze zaměstnání' },
       { id: 'otherIncome', title: 'Ostatní příjmy', income: otherRows.reduce((sum,item)=>sum+Number(item.amount||0),0), expense: 0, rows: otherRows, subtitle: 'SafraFilm a nájemné' },
-      ...(data.loans||[]).map(loan => ({ id: 'loan-'+loan.id, title: loan.name, income: 0, expense: Number(loan.payment||0), rows: [loan], subtitle: 'Měsíční splátka hypotéky', isLoan: true }))
+      ...(data.loans||[]).map(loan => ({ id: 'loan-'+loan.id, title: loan.name, income: 0, expense: loan.id === 201 ? 0 : Number(loan.payment||0), rows: [loan], subtitle: loan.id === 201 ? 'Starší údaj z 11/2025 – aktuální splátka nepotvrzena' : 'Měsíční splátka hypotéky', isLoan: true }))
     ];
     (data.customGroups||[]).forEach(group => {
       const rows=(data.transactions||[]).filter(item=>item.group===group.id);
@@ -767,7 +767,7 @@ function Dashboard({ user, onSignOut }) {
                     <div className="finance-value-box expense"><small>{tr('VÝDAJE','EXPENSES')}</small><b>{money(section.expense)}</b></div>
                   </div>
                   <div className="finance-result"><span>{tr('VÝSLEDEK · PŘÍJMY − VÝDAJE','RESULT · INCOME − EXPENSES')}</span><b className={section.income-section.expense>=0?'green':'red'}>{money(section.income-section.expense)}</b></div>
-                  {section.isLoan && <div className="finance-meta">{tr('Zůstatek úvěru: ','Outstanding: ')}{section.rows[0].balance==null?tr('neuveden','not provided'):money(section.rows[0].balance)}{section.rows[0].interestRate?' · '+section.rows[0].interestRate+' %':''}{section.rows[0].fixationEndDate?' · '+tr('fixace do','fixed until')+' '+section.rows[0].fixationEndDate:''}</div>}
+                  {section.isLoan && <div className="finance-meta">{tr('Zůstatek úvěru: ','Outstanding: ')}{section.rows[0].balance==null?tr('neuveden','not provided'):money(section.rows[0].balance)}{section.rows[0].interestRate?' · '+section.rows[0].interestRate+' %':''}{section.rows[0].fixationEndDate?' · '+tr('fixace do','fixed until')+' '+section.rows[0].fixationEndDate:''}</div>}{section.rows[0].notes && <div className="finance-meta">{section.rows[0].notes}</div>}
                   {!section.isLoan && section.rows.length>0 && <div className="finance-breakdown">{section.rows.map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount??row.payment)}</b></div>)}</div>}
                 </SortableFinanceCard>)}
               </div>
