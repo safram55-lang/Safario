@@ -152,9 +152,10 @@ function normalizeRotaryData(data) {
   const legacyIncome=savedFinanceGroups.find(group=>group.id==='finance-income');
   const legacyExpense=savedFinanceGroups.find(group=>group.id==='finance-expenses');
   const migratedDefaults=baseFinanceGroups.map(group=>{
-    if(group.id==='finance-employment'&&legacyIncome)return {...group,id:legacyIncome.id,name:'Příjmy ze zaměstnání',incomeGroupId:legacyIncome.incomeGroupId||group.incomeGroupId};
-    if(group.id==='finance-mortgages'&&legacyExpense)return {...group,id:legacyExpense.id,name:'Hypotéky',expenseGroupId:group.expenseGroupId};
-    return group;
+    const saved=savedFinanceGroups.find(item=>item.id===group.id);
+    if(group.id==='finance-employment'&&legacyIncome)return {...group,id:legacyIncome.id,name:'Příjmy ze zaměstnání',incomeGroupId:legacyIncome.incomeGroupId||group.incomeGroupId,sectionId:saved?.sectionId||group.sectionId,sectionName:saved?.sectionName||group.sectionName};
+    if(group.id==='finance-mortgages'&&legacyExpense)return {...group,id:legacyExpense.id,name:'Hypotéky',expenseGroupId:group.expenseGroupId,sectionId:saved?.sectionId||group.sectionId,sectionName:saved?.sectionName||group.sectionName};
+    return saved ? {...group,sectionId:saved.sectionId||group.sectionId,sectionName:saved.sectionName||group.sectionName,name:saved.name||group.name} : group;
   });
   const extraSaved=savedFinanceGroups.filter(group=>!['finance-income','finance-expenses','finance-mortgages','finance-employment','finance-other-income','finance-other-expenses'].includes(group.id)).map(group=>({...group,sectionId:group.sectionId&&group.sectionId!=='section-a'?group.sectionId:'section-c',sectionName:group.sectionName&&group.sectionName!=='Sekce A'?group.sectionName:'Vlastní karty'}));
   const financeGroups=[...migratedDefaults,...extraSaved];
