@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 
 function createWindow() {
@@ -22,16 +23,24 @@ function createWindow() {
     return { action: 'deny' };
   });
 
-  const indexFile = path.join(app.getAppPath(), 'dist', 'index.html');
-  win.webContents.on('did-fail-load', (_event, code, description, url) => {
-    console.error('SAFARIO failed to load renderer:', { code, description, url, indexFile });
-    const message = 'SAFARIO se nepodařilo načíst.\n\n' + description + ' (' + code + ')\n\nSoubor aplikace: ' + indexFile;
+  const candidates = [
+    path.join(__dirname, '..', 'dist', 'index.html'),
+    path.join(app.getAppPath(), 'dist', 'index.html'),
+    path.join(process.resourcesPath, 'app', 'dist', 'index.html')
+  ];
+  const indexFile = candidates.find(candidate => fs.existsSync(candidate));
+
+  if (!indexFile) {
+    const details = candidates.map(candidate => candidate + ' – nenalezeno').join('\n');
+    const message = 'SAFARIO nenašlo hlavní soubor aplikace.\n\n' + details;
     win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
-      '<!doctype html><html lang="cs"><meta charset="utf-8"><body style="margin:0;background:#0b1421;color:#f4f0e8;font:16px system-ui;padding:40px"><h1>SAFARIO – chyba spuštění</h1><pre style="white-space:pre-wrap;color:#f2a4a4">' + message.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</pre><p>Zkontroluj instalaci aplikace a spusť ji znovu.</p></body></html>'
+      '<!doctype html><html lang="cs"><meta charset="utf-8"><body style="margin:0;background:#0b1421;color:#f4f0e8;font:16px system-ui;padding:40px"><h1>SAFARIO – chyba instalace</h1><pre style="white-space:pre-wrap;color:#f2a4a4">' + message.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</pre><p>Instalační balíček neobsahuje potřebné soubory aplikace.</p></body></html>'
     ));
-  });
+    return;
+  }
+
   win.loadFile(indexFile).catch(error => {
-    console.error('SAFARIO loadFile error:', error);
+    console.error('SAFARIO loadFile error:', { error, indexFile });
   });
 }
 
