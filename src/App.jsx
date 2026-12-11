@@ -11,7 +11,8 @@ import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, P
 
 const tr = (cs, en) => localStorage.getItem('safario-language') === 'en' ? (en || cs) : cs;
 const APP_VERSION = appPackage.version.split('.').slice(0, 3).join('.');
-const money = (n) => new Intl.NumberFormat(localStorage.getItem('safario-language') === 'en' ? 'en-GB' : 'cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);\nconst piePoint = (angle, radius=138) => ({ x:160+radius*Math.cos((angle-90)*Math.PI/180), y:160+radius*Math.sin((angle-90)*Math.PI/180) });
+const money = (n) => new Intl.NumberFormat(localStorage.getItem('safario-language') === 'en' ? 'en-GB' : 'cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const piePoint = (angle, radius=138) => ({ x:160+radius*Math.cos((angle-90)*Math.PI/180), y:160+radius*Math.sin((angle-90)*Math.PI/180) });
 const pieSlicePath = (start,end) => { const span=end-start; if(span>=359.99) return 'M160 160 L160 22 A138 138 0 1 1 160 298 A138 138 0 1 1 160 22 Z'; const a=piePoint(start), b=piePoint(end); return 'M160 160 L'+a.x+' '+a.y+' A138 138 0 '+(span>180?1:0)+' 1 '+b.x+' '+b.y+' Z'; };
 const initial = {
   transactions: [
@@ -287,7 +288,8 @@ function Dashboard({ user, onSignOut }) {
   const [deletePhrase, setDeletePhrase] = useState('');
   const [aresStatus, setAresStatus] = useState('');
   const [selectedLoan, setSelectedLoan] = useState(null);
-  const [selectedBroker, setSelectedBroker] = useState(null);\n  const [hoveredBalanceGroup, setHoveredBalanceGroup] = useState(null);
+  const [selectedBroker, setSelectedBroker] = useState(null);
+  const [hoveredBalanceGroup, setHoveredBalanceGroup] = useState(null);
   const [ocrStatus, setOcrStatus] = useState('');
   const [ocrText, setOcrText] = useState('');
   const savePhotoToForm = file => { if(!file)return; if(!file.type.startsWith('image/')){setOcrStatus('Vyber prosím obrázek.');return;} const reader=new FileReader(); reader.onload=()=>{const image=new Image();image.onload=()=>{const max=1100,scale=Math.min(1,max/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);setForm(current=>({...current,photoData:canvas.toDataURL('image/jpeg',0.76)}));};image.src=String(reader.result);};reader.readAsDataURL(file); };
