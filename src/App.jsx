@@ -755,7 +755,7 @@ function Dashboard({ user, onSignOut }) {
           <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
             <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
               <div className="finance-section-grid">
-                {orderedDashboardSections.map(section=><SortableFinanceCard key={section.id} id={section.id} onOpen={()=>setActiveTile(section.id)}>
+                {orderedDashboardSections.map(section=><SortableFinanceCard key={section.id} id={section.id} onOpen={()=>{if(section.isLoan){setSelectedLoan(section.rows[0]);setModal('loanDetail')}else if(section.id.startsWith('insurance-')){setPage('Vozový park')}else setActiveTile(section.id)}}>
                   <div className="finance-section-head"><div><span className="eyebrow">{section.isLoan?tr('HYPOTÉKA','MORTGAGE'):section.id==='work'?tr('ZAMĚSTNÁNÍ','EMPLOYMENT'):section.id==='otherIncome'?tr('DALŠÍ PŘÍJMY','OTHER INCOME'):tr('FINANČNÍ ČÁST','FINANCIAL SECTION')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
                   <div className="finance-values">
                     <div className="finance-value-box income"><small>{tr('PŘÍJMY','INCOME')}</small><b>{money(section.income)}</b></div>
