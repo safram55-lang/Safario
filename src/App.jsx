@@ -67,7 +67,7 @@ function normalizeRotaryData(data) {
         name: 'Rodinný dům – Železná 80',
         address: 'Železná 80, Železná u Berouna',
         parcel: '',
-        value: 16000000,
+        value: 0,
         rent: 0,
         debt: 3840000,
         notes: 'Dvoupodlažní dům; zastavěná plocha 85 m²; obytná plocha přibližně 145 m²; 3 ložnice; 2 koupelny. Plánovaný budoucí nájem přibližně 32 000 Kč/měs. je pouze dřívější odhad a není započítán do současných příjmů.'
@@ -94,9 +94,9 @@ function normalizeRotaryData(data) {
       }
     ];
   }
-  // Apply the user's confirmed house estimate only when the old seed still has no value.
-  properties = properties.map(property => property.id === 'property-house-zelezna' && Number(property.value || 0) === 0
-    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: 16000000 }
+  // Keep the address and known building details, but do not present an unverified house valuation as confirmed.
+  properties = properties.map(property => property.id === 'property-house-zelezna'
+    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: Number(property.value||0)===16000000?0:property.value, notes:[property.notes, 'Tržní hodnota domu není potvrzena; předchozí pracovní odhad 16 mil. Kč není započítán.'].filter(Boolean).join(' ') }
     : property);
   properties = properties.map(property => {
     if (property.id === 'property-flat-kraluv-dvur') return { ...property, name: 'Byt – Nad Stadionem 344', address: 'Nad Stadionem 344, Králův Dvůr', rent: Number(property.rent) === 16000 ? 0 : property.rent, debt: Number(property.debt) === 2840000 ? 0 : property.debt, notes: (property.notes || '').includes('předpis služeb') ? property.notes : [property.notes, 'Předpis služeb 4 300 Kč/měs. (údaj za rok 2025); nedoplatek za rok 2024: 675 Kč. Nájem 16 000 Kč/měs. není potvrzen jako příjem z tohoto konkrétního bytu.'].filter(Boolean).join(' ') };
@@ -801,7 +801,7 @@ function Dashboard({ user, onSignOut }) {
             <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
               <div className="finance-section-grid">
                 {dashboardSections.filter(section=>!section.isCustom).map(section=><article className="finance-section-card" key={section.id}>
-                  <div className="finance-section-content" onClick={()=>setActiveTile(section.id)}>
+                  <div className="finance-section-content" onClick={()=>setPage(language==='en'?'Transactions':'Pohyby')}>
                     <div className="finance-section-head"><div><span className="eyebrow">{section.kind==='income'?tr('PŘÍJEM','INCOME'):tr('VÝDAJ','EXPENSE')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
                     <div className={section.kind==='income'?'finance-simple-amount income':'finance-simple-amount expense'}>{money(section.kind==='income'?section.income:section.expense)}</div>
                     {section.rows.length>0 && <div className="finance-breakdown">{section.rows.slice(0,4).map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount)}</b></div>)}{section.rows.length>4&&<small>+ {section.rows.length-4} {tr('další položky','more items')}</small>}</div>}
