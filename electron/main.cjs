@@ -16,7 +16,18 @@ function createWindow() {
       sandbox: true
     }
   });
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+
+  const indexFile = path.join(app.getAppPath(), 'dist', 'index.html');
+  win.webContents.on('did-fail-load', (_event, code, description, url) => {
+    console.error('SAFARIO failed to load renderer:', { code, description, url, indexFile });
+    const message = 'SAFARIO se nepodařilo načíst.\n\n' + description + ' (' + code + ')\n\nSoubor aplikace: ' + indexFile;
+    win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
+      '<!doctype html><html lang="cs"><meta charset="utf-8"><body style="margin:0;background:#0b1421;color:#f4f0e8;font:16px system-ui;padding:40px"><h1>SAFARIO – chyba spuštění</h1><pre style="white-space:pre-wrap;color:#f2a4a4">' + message.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</pre><p>Zkontroluj instalaci aplikace a spusť ji znovu.</p></body></html>'
+    ));
+  });
+  win.loadFile(indexFile).catch(error => {
+    console.error('SAFARIO loadFile error:', error);
+  });
 }
 
 app.whenReady().then(() => {
