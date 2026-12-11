@@ -1220,3 +1220,7 @@ input[type=number]{-moz-appearance:textfield}
 .finance-pair-result{margin-top:0}
 .finance-named-section .finance-pair-pending{margin-top:0}
 @media(max-width:700px){.finance-named-section{padding:10px}.finance-section-heading h3{font-size:15px}}
+
+/* SAFARIO 0.03.14 – compact yes/no delete confirmation */
+.delete-confirm-modal .delete-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.delete-confirm-modal .delete-confirm-actions button{min-width:92px}
