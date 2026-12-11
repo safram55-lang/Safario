@@ -1047,7 +1047,7 @@ input[type=number]{-moz-appearance:textfield}
 .finance-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 16px}
 .finance-dashboard-heading h2{margin:4px 0 5px;font:700 20px Manrope;color:#f1f3f6}
 .finance-dashboard-heading p{margin:0;color:#91a0b3;font-size:11px;line-height:1.5}
-.finance-section-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.finance-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
 .finance-section-card{position:relative;min-width:0;display:flex;gap:8px;padding:14px 14px 14px 9px;border:1px solid #29394e;border-radius:14px;background:linear-gradient(145deg,#142236,#0d1725);box-shadow:0 8px 24px #0002;transition:border-color .18s,box-shadow .18s}
 .finance-section-card.dragging{border-color:#d6b46f;box-shadow:0 14px 36px #0006,0 0 0 2px #d6b46f55}
 .finance-drag-handle{flex:0 0 27px;align-self:flex-start;display:grid;place-items:center;width:27px;height:34px;border:0;border-radius:8px;background:#1b2b40;color:#c7a86c;cursor:grab;touch-action:none}
@@ -1073,8 +1073,7 @@ input[type=number]{-moz-appearance:textfield}
 .finance-grand-title h3{margin:4px 0 13px;color:#f3e6c6;font:700 16px Manrope}
 .finance-grand-total .finance-values{max-width:620px}
 .finance-grand-total .finance-result{background:#0d1725;border-color:#5c503a}
-@media(max-width:1050px){.finance-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
+@media(max-width:720px){.finance-section-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.finance-section-card{padding:10px 9px 10px 7px}.finance-dashboard-heading h2{font-size:18px}.finance-simple-amount{font-size:20px!important}.finance-section-head h3{font-size:13px!important}}
 
 
 /* SAFARIO v0.03.2 – asset photos on the leading edge of cards */
@@ -1088,3 +1087,5 @@ input[type=number]{-moz-appearance:textfield}
 .include-total-option{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;padding:10px 12px;border:1px solid #34465c;border-radius:9px;background:#101c2b;color:#cbd5e2!important;font-size:11px!important}.include-total-option input{accent-color:#c5a15d;width:16px;height:16px}
 
 .finance-asset-icon{display:inline-grid;place-items:center;width:42px;height:40px;margin:0 10px 6px 0;float:left;border:1px solid #35465d;border-radius:8px;background:#101c2b;font-size:23px}
+
+.finance-simple-amount{font-size:26px;font-weight:800;letter-spacing:-.4px;margin:12px 0 2px;text-align:center}.finance-simple-amount.income{color:#62d7ae}.finance-simple-amount.expense{color:#ff9c91}.finance-grand-result{display:flex;align-items:center;justify-content:center;min-height:64px;padding:12px;border-radius:10px;background:#0d1725;border:1px solid #5c503a}.finance-grand-result b{font-size:30px;font-weight:850;letter-spacing:-.5px}
