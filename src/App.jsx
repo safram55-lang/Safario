@@ -248,7 +248,7 @@ function Dashboard({ user, onSignOut }) {
   const localMutationRef = useRef(0);
   const [locked, setLocked] = useState(true);
   const accountName = data.profile?.fullName || user.user_metadata?.full_name || (user.email ? user.email.split('@')[0] : 'Michal Šafra');
-  const [profileForm, setProfileForm] = useState(() => ({ fullName: data.profile?.fullName || user.user_metadata?.full_name || 'Michal Šafra', email: data.profile?.email || user.email || '', phone: data.profile?.phone || '', street: data.profile?.street || '', city: data.profile?.city || '', postalCode: data.profile?.postalCode || '', country: data.profile?.country || 'Česká republika', birthDate: data.profile?.birthDate || '1994-01-11', businessName: data.profile?.businessName || 'SafraFilm', website: data.profile?.website || 'https://safrafilm.cz', ico: data.profile?.ico || '' }));
+  const [profileForm, setProfileForm] = useState(() => ({ fullName: data.profile?.fullName || user.user_metadata?.full_name || 'Michal Šafra', email: data.profile?.email || user.email || '', phone: data.profile?.phone || '', street: data.profile?.street || 'Škroupova 469/5', city: data.profile?.city || 'Beroun 1-Závodí', postalCode: data.profile?.postalCode || '266 01', country: data.profile?.country || 'Česká republika', birthDate: data.profile?.birthDate || '1994-01-11', businessName: data.profile?.businessName || 'SafraFilm', website: data.profile?.website || 'https://safrafilm.cz', ico: data.profile?.ico || '' }));
   const accountInitials = String(accountName).split(/[ ._-]+/).filter(Boolean).slice(0,2).map(part => part[0].toUpperCase()).join('') || 'SA';
   useEffect(() => {
     setProfileForm(current => ({
@@ -256,6 +256,10 @@ function Dashboard({ user, onSignOut }) {
       ...(data.profile || {}),
       fullName: data.profile?.fullName || user.user_metadata?.full_name || current.fullName || 'Michal Šafra',
       email: data.profile?.email || user.email || current.email || '',
+      street: data.profile?.street || current.street || 'Škroupova 469/5',
+      city: data.profile?.city || current.city || 'Beroun 1-Závodí',
+      postalCode: data.profile?.postalCode || current.postalCode || '266 01',
+      country: data.profile?.country || current.country || 'Česká republika',
       birthDate: data.profile?.birthDate || current.birthDate || '1994-01-11',
       businessName: data.profile?.businessName || current.businessName || 'SafraFilm',
       website: data.profile?.website || current.website || 'https://safrafilm.cz'
