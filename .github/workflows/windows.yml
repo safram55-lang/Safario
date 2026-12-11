@@ -32,6 +32,16 @@ jobs:
           "version=$appVersion" >> $env:GITHUB_OUTPUT
       - name: Build Windows installer
         run: npm run desktop:dist
+      - name: Verify packaged SAFARIO renderer
+        shell: pwsh
+        run: |
+          $renderer = "release/win-unpacked/resources/app/dist/index.html"
+          if (!(Test-Path $renderer)) {
+            Write-Error "Packaged renderer is missing: $renderer"
+            Get-ChildItem -Path "release/win-unpacked" -Recurse | Select-Object -First 100 FullName
+            exit 1
+          }
+          Write-Host "Verified packaged renderer: $renderer"
       - name: Publish latest Windows installer
         uses: softprops/action-gh-release@v2
         with:
