@@ -29,7 +29,7 @@ const initial = {
   ],
   investments: [],
   cars: [{
-    id: 'vehicle-skoda-octavia-19tdi', name: 'Škoda Octavia II facelift 1.9 TDI', make: 'Škoda', model: 'Octavia II facelift', engine: '1.9 TDI 77 kW', year: 2011, mileage: 352000, assetType: 'car', insuranceAmount: 4500, insuranceFrequency: 'yearly', currentValue: 60000, purchasePrice: 0, valuationNote: 'Orientační odhad 60 000 Kč podle českých nabídek: 2011/298 tis. km za 73 000 Kč; 2010/307 tis. km za 89 000 Kč; další srovnatelné vozy kolem 55–70 tis. Kč. U tohoto vozu je nájezd 352 000 km; cenu zásadně ovlivní stav, STK, servis a karoserie.'
+    id: 'vehicle-skoda-octavia-19tdi', name: 'Škoda Octavia II facelift 1.9 TDI', make: 'Škoda', model: 'Octavia II facelift', engine: '1.9 TDI 77 kW', year: 2011, mileage: 352000, assetType: 'car', insuranceAmount: 0, insuranceFrequency: 'yearly', currentValue: 60000, purchasePrice: 0, valuationNote: 'Orientační odhad 60 000 Kč podle českých nabídek: 2011/298 tis. km za 73 000 Kč; 2010/307 tis. km za 89 000 Kč; další srovnatelné vozy kolem 55–70 tis. Kč. U tohoto vozu je nájezd 352 000 km; cenu zásadně ovlivní stav, STK, servis a karoserie.'
   }, {
     id: 'vehicle-ducati-streetfighter-1098-2011', name: 'Ducati Streetfighter 1098', make: 'Ducati', model: 'Streetfighter 1098', engine: '1098 cm³', year: 2011, mileage: '', assetType: 'motorcycle', insuranceAmount: 0, currentValue: 165000, purchasePrice: 0, valuationNote: 'Orientační odhad 165 000 Kč podle srovnatelných nabídek z roku 2011; nájezd a stav nejsou potvrzeny. Nabídkové ceny nejsou realizované prodejní ceny.'
   }]
@@ -53,7 +53,6 @@ function normalizeRotaryData(data) {
   let cars = (Array.isArray(data.cars) ? data.cars : initial.cars).filter(car => car.id !== 'vehicle-skoda-fabia' && car.name !== 'Škoda Fabia');
   const knownVehicleIds = new Set(cars.map(car => car.id));
   cars = [...cars, ...initial.cars.filter(car => !knownVehicleIds.has(car.id))];
-  cars = cars.map(car => car.id === 'vehicle-skoda-octavia-19tdi' && Number(car.insuranceAmount || 0) === 0 ? { ...car, insuranceAmount: 4500, insuranceFrequency: 'yearly' } : car);
   // Do not create fictitious demo portfolios. Portfolio values are entered only when confirmed.
   const investmentDemoSeeded = true;
   let properties = Array.isArray(data.properties) ? data.properties : [];
