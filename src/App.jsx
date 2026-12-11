@@ -59,6 +59,10 @@ function normalizeRotaryData(data) {
   const investmentDemoSeeded = true;
   let properties = Array.isArray(data.properties) ? data.properties : [];
   let loans = Array.isArray(data.loans) ? data.loans : initial.loans;
+  // Always make sure all three known mortgages exist in saved user data.
+  // Preserve any edits already made to a mortgage; only add missing records.
+  const existingLoanIds = new Set(loans.map(loan => String(loan.id)));
+  loans = [...loans, ...initial.loans.filter(loan => !existingLoanIds.has(String(loan.id)))];
   let propertyDemoSeeded = Boolean(data.propertyDemoSeeded);
   if (!propertyDemoSeeded && properties.length === 0) {
     properties = [
