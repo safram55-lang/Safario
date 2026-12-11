@@ -222,13 +222,10 @@ function loadData(userId = 'local-only') {
   } catch { return initial; }
 }
 
-function SortableFinanceCard({ id, children, onOpen }) {
+function SortableFinanceCard({ id, children, className = '' }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 5 : 'auto', opacity: isDragging ? 0.72 : 1 };
-  return <article ref={setNodeRef} style={style} className={'finance-section-card'+(isDragging?' dragging':'')}>
-    <button type="button" className="finance-drag-handle" aria-label={tr('Přesunout blok','Move section')} {...attributes} {...listeners}><GripVertical size={18}/></button>
-    <div className="finance-section-content" onClick={onOpen}>{children}</div>
-  </article>;
+  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 20 : 'auto', opacity: isDragging ? 0.68 : 1, touchAction: 'none' };
+  return <article ref={setNodeRef} style={style} className={className+(isDragging?' dragging':'')} {...attributes} {...listeners}>{children}</article>;
 }
 
 function Dashboard({ user, onSignOut }) {
@@ -352,11 +349,24 @@ function Dashboard({ user, onSignOut }) {
   const dashboardNet = dashboardTotalIncome-dashboardTotalExpense;
   const handleDashboardDragEnd = event => {
     const {active,over}=event;
-    if(!over||active.id===over.id)return;
-    const ids=financeGroups.map(group=>group.id);
-    const from=ids.indexOf(String(active.id)),to=ids.indexOf(String(over.id));
-    if(from<0||to<0)return;
-    save({...data,financeGroupOrder:arrayMove(ids,from,to)});
+    if(!over||String(active.id)===String(over.id))return;
+    const source=financeGroups.find(group=>String(group.id)===String(active.id));
+    const target=financeGroups.find(group=>String(group.id)===String(over.id));
+    if(!source||!target)return;
+    // Keep each section balanced: the dragged card changes section and the
+    // matching income/expense card trades places with it. All transactions
+    // remain attached to their card, so section totals recalculate immediately.
+    const sourceSection=source.sectionId||'section-a';
+    const targetSection=target.sectionId||'section-a';
+    if(sourceSection===targetSection)return;
+    const counterpart=financeGroups.find(group=>group.type===source.type&&group.sectionId===targetSection);
+    if(!counterpart)return;
+    const nextGroups=(data.financeGroups||[]).map(group=>{
+      if(String(group.id)===String(source.id))return {...group,sectionId:targetSection,sectionName:target.sectionName||'Sekce'};
+      if(String(group.id)===String(counterpart.id))return {...group,sectionId:sourceSection,sectionName:source.sectionName||'Sekce'};
+      return group;
+    });
+    save({...data,financeGroups:nextGroups,financeGroupOrder:financeGroups.map(group=>group.id)});
   };
   const moveTransactionToGroup = (transactionId, groupId, type) => {
     const target=financeGroups.find(group=>group.id===groupId);
@@ -912,6 +922,8 @@ function Dashboard({ user, onSignOut }) {
           <div><span className="eyebrow">{tr('OSOBNÍ FINANČNÍ PŘEHLED','PERSONAL FINANCE OVERVIEW')}</span><h2>{tr('Finance pod kontrolou','Finances at a glance')}</h2><p>{tr('Každá sekce má vlastní příjmy, výdaje a výsledek.','Each section has its own income, expenses and result.')}</p></div>
           <div className="finance-dashboard-tools"><div className="finance-period-label">{tr('MĚSÍČNÍ PŘEHLED','MONTHLY OVERVIEW')}</div><button type="button" className="primary finance-add-card" onClick={()=>{setForm({sectionName:'',incomeName:'Příjmy',expenseName:'Výdaje'});setModal('newSection')}}><Plus size={16}/>{tr('Přidat sekci','Add section')}</button></div>
         </div>
+        <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
+        <SortableContext items={financeGroups.map(group=>group.id)} strategy={rectSortingStrategy}>
         <div className="finance-pair-list">
           {financeSections.map((section,sectionIndex)=>{
             const sectionIncome=section.cards.reduce((sum,group)=>sum+(group.type==='income'?group.income:0),0);
@@ -938,14 +950,14 @@ function Dashboard({ user, onSignOut }) {
                   const isIncome=group.type==='income';
                   const rows=isIncome?group.incomeRows:group.expenseRows;
                   const amount=isIncome?group.income:group.expense;
-                  return <article className={'finance-group-card '+(isIncome?'income-card':'expense-card')} key={group.id} draggable onDragStart={event=>{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(group.id));}} onDragOver={event=>event.preventDefault()} onDrop={event=>moveCard(event,group)}>
+                  return <SortableFinanceCard id={group.id} className={'finance-group-card '+(isIncome?'income-card':'expense-card')} key={group.id}>
                     <div className="finance-group-title"><div className="finance-card-title"><span className={'finance-card-icon '+(isIncome?'income':'expense')}>{isIncome?<ArrowDownRight size={19}/>:<ArrowUpRight size={19}/>}</span><div><b>{group.name}</b><small>{isIncome?tr('PŘÍJMY','INCOME'):tr('VÝDAJE','EXPENSES')} · {rows.length} {tr('položek','items')}</small></div></div>
-                      <div className="finance-card-controls"><span className="finance-drag-hint" title={tr('Přetáhni kartu do jiné sekce','Drag card to another section')}>⠿</span><button type="button" className="icon-button" title={tr('Přejmenovat kartu','Rename card')} onClick={()=>{setForm({groupId:group.id,name:group.name});setModal('editFinanceCard')}}>✎</button><button type="button" className="delete-icon" title={tr('Odebrat kartu','Remove card')} onClick={()=>remove('financeGroups',group.id)}><Trash2 size={14}/></button><button type="button" className="mini-add-circle" title={tr('Přidat položku','Add item')} onClick={()=>{setForm({title:'',amount:'',type:group.type,group:isIncome?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={15}/></button></div>
+                      <div className="finance-card-controls"><span className="finance-drag-hint" title={tr('Podrž a přetáhni kartu do jiné sekce','Hold and drag this card to another section')}><GripVertical size={17}/></span><button type="button" className="icon-button" title={tr('Přejmenovat kartu','Rename card')} onClick={()=>{setForm({groupId:group.id,name:group.name});setModal('editFinanceCard')}}>✎</button><button type="button" className="delete-icon" title={tr('Odebrat kartu','Remove card')} onClick={()=>remove('financeGroups',group.id)}><Trash2 size={14}/></button><button type="button" className="mini-add-circle" title={tr('Přidat položku','Add item')} onClick={()=>{setForm({title:'',amount:'',type:group.type,group:isIncome?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={15}/></button></div>
                     </div>
                     <div className={'finance-simple-amount '+(isIncome?'income':'expense')}>{money(amount)}</div><div className="finance-card-caption">{isIncome?tr('Celkem příjmy','Total income'):tr('Celkem výdaje','Total expenses')}</div>
                     <div className="finance-card-rows">{rows.map(row=><div className="finance-breakdown finance-draggable-row" key={row.id}><span style={row.includeInTotals===false?{opacity:.55,textDecoration:'line-through'}:undefined}>{row.title||row.name}{row.includeInTotals===false&&<small style={{display:'block',fontSize:10,textDecoration:'none'}}>{tr('Nezapočítává se do výsledku','Excluded from result')}</small>}</span><b>{money(row.amount)}</b><button type="button" className="delete-icon" title={tr('Upravit','Edit')} onClick={()=>{setForm({...row});setEditingId(row.id);setModal('transaction')}}>✎</button><button type="button" className="delete-icon" title={tr('Odebrat položku','Remove item')} onClick={()=>remove('transactions',row.id)}><Trash2 size={14}/></button></div>)}</div>
                     <button type="button" className="finance-add-row" onClick={()=>{setForm({title:'',amount:'',type:group.type,group:isIncome?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={14}/>{tr('Přidat položku','Add item')}</button>
-                  </article>;
+                  </SortableFinanceCard>;
                 })}
               </div>
               {section.cards.length===2 && <div className={'finance-pair-result '+(sectionResult>=0?'positive':'negative')}><div className="finance-pair-result-heading"><span className="eyebrow">{tr('VÝSLEDEK SEKCE','SECTION RESULT')}</span><b>{section.name}</b></div><strong className={sectionResult>=0?'green':'red'}>{money(sectionResult)}</strong><small>{tr('Příjmy minus výdaje této sekce.','Income minus expenses in this section.')}</small></div>}
@@ -953,6 +965,8 @@ function Dashboard({ user, onSignOut }) {
             </section>;
           })}
         </div>
+        </SortableContext>
+        </DndContext>
       </section></>}
       {(page === 'Nemovitosti' || page === 'Properties') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('TVŮJ REALITNÍ MAJETEK','YOUR PROPERTY ASSETS')}</span><h3>{tr('Nemovitosti','Properties')}</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> {tr('Přidat nemovitost','Add property')}</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card property-card-click" key={x.id} role="button" tabIndex={0} onClick={()=>openEditProperty(x)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditProperty(x);}}}><Building2/><h3>{x.name}</h3>{x.address && <small className="property-address">{x.address}</small>}{x.parcel && <small className="property-address">{tr('Parcela: ','Parcel: ')}{x.parcel}</small>}{x.notes && <small className="property-address">{x.notes}</small>}<small>{tr('Odhadovaná hodnota','Estimated value')}</small><b>{money(x.value)}</b><div className="mini-line"><span>{tr('Nájem / měsíc','Rent / month')}</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>{tr('Zbývající dluh','Remaining debt')}</span><strong>{money(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):x.debt)}</strong></div><div className="mini-line"><span>{tr('Čistá hodnota','Net equity')}</span><strong>{money(Number(x.value||0)-(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):Number(x.debt||0)))}</strong></div><div className='property-equity-track'><i style={{width:Math.max(0,Math.min(100,(Number(x.value||0)-(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):Number(x.debt||0)))/Math.max(1,Number(x.value||0))*100))+'%'}}/></div><small className="edit-hint">{tr('Klikni pro úpravu','Click to edit')}</small><button className="delete-link" onClick={e=>{e.stopPropagation();remove('properties', x.id)}}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div></section>}
       {(page === 'Úvěry' || page === 'Loans') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('HYPOTÉKY A PŮJČKY','MORTGAGES AND LOANS')}</span><h3>{tr('Úvěry','Loans')}</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> {tr('Přidat úvěr','Add loan')}</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card loan-card-click" key={x.id} onClick={()=>{setSelectedLoan(x);setModal('loanDetail')}}><CreditCard/><h3>{x.name}</h3><small>{tr('Zbývající dluh','Remaining debt')}</small><b>{money(x.balance)}</b><div className="mini-line"><span>{tr('Měsíční splátka','Monthly payment')}</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={e=>{e.stopPropagation();remove('loans', x.id)}}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div> : <Empty text={tr('Zatím nemáš zadaný žádný úvěr.','No loans have been added yet.')}/>}</section>}
