@@ -990,3 +990,34 @@ form:has(.auth-header) label{display:block;margin-top:14px;font-size:12px;color:
 .vehicle-thumb{width:100%;height:92px;border-radius:12px;background:linear-gradient(135deg,#1d2b40,#111b2b);display:grid;place-items:center;font-size:48px;margin:2px 0 14px;border:1px solid #2b3b52}.vehicle-thumb+h3{margin-top:0}
 
 .vehicle-value-chart{display:grid;gap:7px;margin:12px 0}.vehicle-value-chart>div{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center;font-size:10px;color:#91a0b4}.vehicle-value-chart i,.property-equity-track{height:7px;border-radius:20px;background:#25354a;overflow:hidden;display:block}.vehicle-value-chart b,.property-equity-track i{height:100%;display:block;border-radius:20px;background:linear-gradient(90deg,#c7a263,#70b9e8)}.property-equity-track{margin:12px 0 4px}
+
+
+/* SAFARIO interactive dashboard and refined controls */
+.stat-card[draggable="true"]{cursor:grab;touch-action:pan-y;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.stat-card[draggable="true"]:active{cursor:grabbing}
+.stat-card.is-dragging{opacity:.42;transform:scale(.98)}
+.stat-card.drop-target{border-color:#d5b36f!important;box-shadow:0 0 0 2px #d5b36f55,0 12px 30px #0005;transform:translateY(-2px)}
+.stat-card .stat-top:after{content:'⠿';font-size:15px;letter-spacing:0;color:#9b865d;margin-left:8px;opacity:.72}
+.transaction[draggable="true"]{cursor:grab}
+.transaction[draggable="true"]:active{cursor:grabbing}
+.transaction-type-locked{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2b3c52;border-radius:10px;background:#142236;margin-bottom:12px}
+.transaction-type-locked small{color:#8f9db0;font-size:10px}
+.income-pill,.expense-pill{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;font-size:9px;font-weight:800;letter-spacing:1px}
+.income-pill{background:#173c33;color:#80d4ad}.expense-pill{background:#43282c;color:#e9a09a}
+.ares-lookup-row{display:flex;align-items:end;gap:9px}.ares-lookup-row>label{flex:1;min-width:0}
+.ares-lookup-button{margin-bottom:13px;white-space:nowrap;min-height:39px}
+.ares-status{display:block;color:#d9bd7a;font-size:10px;line-height:1.5;margin:2px 0 9px}
+.delete-confirm-modal{width:min(440px,100%);border-color:#75464a}
+.delete-confirm-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#542b32;color:#f0a09b;margin-bottom:14px}
+.delete-confirm-modal h2{font:700 19px Manrope;margin:0 0 10px}
+.delete-confirm-modal p{color:#aab6c6;font-size:12px;line-height:1.6}.delete-confirm-modal p b{color:#f2d69a}
+.delete-confirm-note{padding:10px 12px;border-radius:9px;background:#251d27;border:1px solid #49313a}
+.delete-confirm-modal label{display:block;color:#b8c2d0;font-size:11px;margin-top:16px}
+.delete-confirm-modal input{width:100%;margin-top:7px;padding:12px;border:1px solid #70505a;border-radius:8px;background:#0b1421;color:#f4f0e8}
+.delete-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.danger-button:disabled{opacity:.35;cursor:not-allowed}
+.stats-quick-add{display:flex;align-items:center;justify-content:center;min-height:90px}
+.stats-grid select,.modal select,.settings-card select,.pin-language{appearance:none;-webkit-appearance:none;padding-right:36px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c6a567' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 11px center!important;background-size:15px 15px!important}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+@media(max-width:600px){.ares-lookup-row{align-items:stretch;flex-direction:column;gap:0}.ares-lookup-button{margin:0 0 10px;width:100%}.delete-confirm-actions{flex-direction:column-reverse}.delete-confirm-actions button{width:100%}}
