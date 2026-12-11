@@ -1306,3 +1306,10 @@ input[type=number]{-moz-appearance:textfield}
 .balance-legend-row b{color:#e9edf3;font-size:10px;white-space:nowrap}
 @media(max-width:980px){.balance-visual-layout{grid-template-columns:minmax(190px,.9fr) minmax(230px,1fr)}.balance-hover-panel{grid-column:1;grid-row:1;min-height:220px}.balance-donut-wrap{grid-column:2;grid-row:1/3}.balance-summary-side{grid-column:1;grid-row:2}.balance-stat-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.balance-card-heading{align-items:flex-start;flex-direction:column}.balance-net-pill{width:100%;flex-direction:row;align-items:center;justify-content:space-between}.balance-visual-layout{grid-template-columns:1fr;gap:15px}.balance-hover-panel,.balance-donut-wrap,.balance-summary-side{grid-column:1;grid-row:auto}.balance-hover-panel{min-height:170px;order:2}.balance-donut-wrap{order:1}.balance-summary-side{order:3}.balance-donut{width:min(88vw,300px)}.balance-hover-panel h4{font-size:14px}.balance-detail-rows{max-height:160px}}
+
+/* SAFARIO 0.03.22 – explicit section management */
+.finance-section-actions{flex-wrap:wrap;justify-content:flex-end}
+.finance-section-actions .delete-icon{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid rgba(227,93,104,.24);border-radius:8px;background:rgba(227,93,104,.07);color:#e98a91;font-size:10px;white-space:nowrap}
+.finance-section-actions .delete-icon:hover{background:rgba(227,93,104,.15);border-color:rgba(227,93,104,.48)}
+.finance-delete-section-label{display:inline}
+@media(max-width:480px){.finance-section-actions .delete-icon{padding:7px}.finance-delete-section-label{display:none}}
