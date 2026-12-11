@@ -64,8 +64,8 @@ function normalizeRotaryData(data) {
     properties = [
       {
         id: 'property-house-zelezna',
-        name: 'Rodinný dům – Železná 80',
-        address: 'Železná 80, Železná u Berouna',
+        name: 'Rodinný dům – Železná u Berouna',
+        address: 'Železná u Berouna',
         parcel: '',
         value: 0,
         rent: 0,
@@ -96,7 +96,7 @@ function normalizeRotaryData(data) {
   }
   // Keep the address and known building details, but do not present an unverified house valuation as confirmed.
   properties = properties.map(property => property.id === 'property-house-zelezna'
-    ? { ...property, name: property.name === 'Rodinný dům – Železná u Berouna' ? 'Rodinný dům – Železná 80' : property.name, address: property.address === 'Železná u Berouna' ? 'Železná 80, Železná u Berouna' : property.address, value: Number(property.value||0)===16000000?0:property.value, notes:property.notes?.includes('Tržní hodnota domu není potvrzena')?property.notes:[property.notes, 'Tržní hodnota domu není potvrzena; předchozí pracovní odhad 16 mil. Kč není započítán.'].filter(Boolean).join(' ') }
+    ? { ...property, name: property.name === 'Rodinný dům – Železná 80' ? 'Rodinný dům – Železná u Berouna' : property.name, address: property.address === 'Železná 80, Železná u Berouna' ? 'Železná u Berouna' : property.address, value: Number(property.value||0)===16000000?0:property.value, notes:[property.notes, ...(property.notes?.includes('Tržní hodnota domu není potvrzena')?[]:['Tržní hodnota domu není potvrzena; předchozí pracovní odhad 16 mil. Kč není započítán.']), ...(property.notes?.includes('Technické parametry domu:')?[]:['Technické parametry domu: dvoupodlažní; zastavěná plocha 85 m²; obytná plocha přibližně 145 m²; 3 ložnice; 2 koupelny; výška k pozednici přibližně 5 m; sedlová střecha se sklonem přibližně 22,5°; výška stropu v patře 2,5 m. Projektové údaje a materiály: VPC 175 mm, šedý EPS 300 mm, Steico Universal Dry 60 mm, rekuperace ATREA DUPLEX 340 Pro aM, tepelné čerpadlo Mastertherm, plánovaná FVE 15 kW a podlahové vytápění v 9 zónách se systémem Shelly.'])].filter(Boolean).join(' ') }
     : property);
   properties = properties.map(property => {
     if (property.id === 'property-flat-kraluv-dvur') return { ...property, name: 'Byt – Nad Stadionem 344', address: 'Nad Stadionem 344, Králův Dvůr', rent: Number(property.rent) === 16000 ? 0 : property.rent, debt: Number(property.debt) === 2840000 ? 0 : property.debt, notes: (property.notes || '').includes('předpis služeb') ? property.notes : [property.notes, 'Předpis služeb 4 300 Kč/měs. (údaj za rok 2025); nedoplatek za rok 2024: 675 Kč. Nájem 16 000 Kč/měs. není potvrzen jako příjem z tohoto konkrétního bytu.'].filter(Boolean).join(' ') };
@@ -163,7 +163,7 @@ function loadData(userId = 'local-only') {
     if (!Array.isArray(saved.transactions)) data.transactions = initial.transactions;
     data.transactions = data.transactions.map(x => {
       if (x.title === 'Mzda – hasiči' || x.id === 101) return { ...x, title: 'Příjem – hasiči', category: 'Práce – hasiči', group: 'work', frequency: x.frequency || 'monthly' };
-      if (x.id === 102 && x.category === 'SafraFilm') return { ...x, frequency: x.frequency || 'monthly', note: x.note || 'Měsíční částka 40 000 Kč; samostatně uvedený roční zisk podnikání 600 000 Kč není přičítán podruhé.' };
+      if (x.id === 102 && x.category === 'SafraFilm') return { ...x, frequency: x.frequency || 'monthly', note: x.note?.includes('SafraFilm – safrafilm.cz')?x.note:[x.note, 'SafraFilm – safrafilm.cz. Služby: svatební a realitní videa, promo videa, eventy, dron a fotografie. Uvedený měsíční příjem 40 000 Kč; samostatně uvedený roční zisk 600 000 Kč není přičítán podruhé.'].filter(Boolean).join(' ') };
       return x;
     });
     if (!Array.isArray(saved.loans)) data.loans = initial.loans;
