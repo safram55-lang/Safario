@@ -1047,7 +1047,7 @@ input[type=number]{-moz-appearance:textfield}
 .finance-dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 16px}
 .finance-dashboard-heading h2{margin:4px 0 5px;font:700 20px Manrope;color:#f1f3f6}
 .finance-dashboard-heading p{margin:0;color:#91a0b3;font-size:11px;line-height:1.5}
-.finance-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.finance-section-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
 .finance-section-card{position:relative;min-width:0;display:flex;gap:8px;padding:14px 14px 14px 9px;border:1px solid #29394e;border-radius:14px;background:linear-gradient(145deg,#142236,#0d1725);box-shadow:0 8px 24px #0002;transition:border-color .18s,box-shadow .18s}
 .finance-section-card.dragging{border-color:#d6b46f;box-shadow:0 14px 36px #0006,0 0 0 2px #d6b46f55}
 .finance-drag-handle{flex:0 0 27px;align-self:flex-start;display:grid;place-items:center;width:27px;height:34px;border:0;border-radius:8px;background:#1b2b40;color:#c7a86c;cursor:grab;touch-action:none}
@@ -1073,7 +1073,7 @@ input[type=number]{-moz-appearance:textfield}
 .finance-grand-title h3{margin:4px 0 13px;color:#f3e6c6;font:700 16px Manrope}
 .finance-grand-total .finance-values{max-width:620px}
 .finance-grand-total .finance-result{background:#0d1725;border-color:#5c503a}
-@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
+@media(max-width:1050px){.finance-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media(max-width:720px){.finance-section-grid{grid-template-columns:1fr}.finance-section-card{padding:12px 12px 12px 8px}.finance-dashboard-heading h2{font-size:18px}}
 
 
 /* SAFARIO v0.03.2 – asset photos on the leading edge of cards */
