@@ -292,16 +292,17 @@ function Dashboard({ user, onSignOut }) {
     (data.customGroups||[]).forEach(group => {
       const rows=(data.transactions||[]).filter(item=>item.group===group.id);
       const amount=rows.reduce((sum,item)=>sum+Number(item.amount||0),0);
-      sections.push({id:group.id,title:group.name,income:group.type==='income'?amount:0,expense:group.type==='expense'?amount:0,rows,subtitle:group.type==='income'?'Samostatný příjem':'Samostatný výdaj',kind:group.type});
+      sections.push({id:group.id,title:group.name,income:group.type==='income'?amount:0,expense:group.type==='expense'?amount:0,rows,subtitle:group.type==='income'?'Samostatný příjem':'Samostatný výdaj',kind:group.type,isCustom:true,includeInTotals:group.includeInTotals!==false});
     });
     return sections;
   }, [data]);
+  const customDashboardSections = dashboardSections.filter(section=>section.isCustom);
   const dashboardOrder = useMemo(() => {
-    const ids=dashboardSections.map(section=>section.id);
+    const ids=customDashboardSections.map(section=>section.id);
     const saved=(data.dashboardOrder||[]).filter(id=>ids.includes(id));
     return [...saved,...ids.filter(id=>!saved.includes(id))];
-  }, [dashboardSections,data.dashboardOrder]);
-  const orderedDashboardSections = dashboardOrder.map(id=>dashboardSections.find(section=>section.id===id)).filter(Boolean);
+  }, [customDashboardSections,data.dashboardOrder]);
+  const orderedDashboardSections = dashboardOrder.map(id=>customDashboardSections.find(section=>section.id===id)).filter(Boolean);
   const dashboardTotalIncome = (data.transactions||[]).filter(x=>x.type==='income'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
   const dashboardTotalExpense = (data.transactions||[]).filter(x=>x.type==='expense'&&x.includeInTotals!==false).reduce((sum,x)=>sum+Number(x.amount||0),0);
   const dashboardNet = dashboardTotalIncome-dashboardTotalExpense;
@@ -762,15 +763,33 @@ function Dashboard({ user, onSignOut }) {
           <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
             <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
               <div className="finance-section-grid">
-                {orderedDashboardSections.map(section=><SortableFinanceCard key={section.id} id={section.id} onOpen={()=>setActiveTile(section.id)}>
-                  <div className="finance-section-head"><div><span className="eyebrow">{section.kind==='income'?tr('PŘÍJEM','INCOME'):tr('VÝDAJ','EXPENSE')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
-                  <div className={section.kind==='income'?'finance-simple-amount income':'finance-simple-amount expense'}>{money(section.kind==='income'?section.income:section.expense)}</div>
-                  {section.rows.length>0 && <div className="finance-breakdown">{section.rows.slice(0,4).map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount)}</b></div>)}{section.rows.length>4&&<small>+ {section.rows.length-4} {tr('další položky','more items')}</small>}</div>}
-                </SortableFinanceCard>)}
+                {dashboardSections.filter(section=>!section.isCustom).map(section=><article className="finance-section-card" key={section.id}>
+                  <div className="finance-section-content" onClick={()=>setActiveTile(section.id)}>
+                    <div className="finance-section-head"><div><span className="eyebrow">{section.kind==='income'?tr('PŘÍJEM','INCOME'):tr('VÝDAJ','EXPENSE')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
+                    <div className={section.kind==='income'?'finance-simple-amount income':'finance-simple-amount expense'}>{money(section.kind==='income'?section.income:section.expense)}</div>
+                    {section.rows.length>0 && <div className="finance-breakdown">{section.rows.slice(0,4).map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount)}</b></div>)}{section.rows.length>4&&<small>+ {section.rows.length-4} {tr('další položky','more items')}</small>}</div>}
+                  </div>
+                </article>)}
               </div>
             </SortableContext>
           </DndContext>
           <div className="finance-grand-total"><div className="finance-grand-title"><span className="eyebrow">{tr('CELKOVÝ VÝSLEDEK','TOTAL RESULT')}</span><h3>{tr('Příjmy minus výdaje','Income minus expenses')}</h3></div><div className="finance-grand-result"><b className={dashboardNet>=0?'green':'red'}>{money(dashboardNet)}</b></div></div>
+          {orderedDashboardSections.length>0 && <div className="finance-custom-area"><div className="finance-dashboard-heading"><div><span className="eyebrow">{tr('SAMOSTATNÉ ČÁSTI','SEPARATE SECTIONS')}</span><h3>{tr('Další příjmy a výdaje','Additional income and expenses')}</h3></div></div>
+            <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
+              <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
+                <div className="finance-section-grid finance-custom-grid">
+                  {orderedDashboardSections.map(section=><React.Fragment key={section.id}>
+                    <SortableFinanceCard id={section.id} onOpen={()=>setActiveTile(section.id)}>
+                      <div className="finance-section-head"><div><span className="eyebrow">{section.kind==='income'?tr('SAMOSTATNÝ PŘÍJEM','SEPARATE INCOME'):tr('SAMOSTATNÝ VÝDAJ','SEPARATE EXPENSE')}</span><h3>{section.title}</h3></div></div>
+                      <div className={section.kind==='income'?'finance-simple-amount income':'finance-simple-amount expense'}>{money(section.kind==='income'?section.income:section.expense)}</div>
+                      {section.rows.length>0 && <div className="finance-breakdown">{section.rows.slice(0,4).map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount)}</b></div>)}{section.rows.length>4&&<small>+ {section.rows.length-4} {tr('další položky','more items')}</small>}</div>}
+                    </SortableFinanceCard>
+                    <article className="finance-section-card finance-custom-result"><div className="finance-section-content"><div className="finance-section-head"><div><span className="eyebrow">{tr('VÝSLEDEK ČÁSTI','SECTION RESULT')}</span><h3>{tr('Výsledek – ','Result – ')+section.title}</h3></div></div><div className="finance-grand-result"><b className={(section.income-section.expense)>=0?'green':'red'}>{money(section.income-section.expense)}</b></div></div></article>
+                  </React.Fragment>)}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
         </section>
         <section className="panel upcoming-panel" style={{marginTop:16}}>
           <div className="panel-head"><div><span className="eyebrow">{tr('PLÁNOVANÉ POHYBY','PLANNED CASH FLOW')}</span><h3>{tr('Co přijde a co odejde','Expected income and payments')}</h3></div><span className="upcoming-total">{upcomingPayments.length} {tr('termínů','dates')}</span></div>
