@@ -274,8 +274,9 @@ function Dashboard({ user, onSignOut }) {
     return groups;
   };
   const lookupEmployerAres = async () => {
-    const ico=String(form.ico||'').replace(/\D/g,'').padStart(8,'0');
-    if(!/^\d{8}$/.test(ico)){setAresStatus(tr('Zadej platné osmimístné IČO.','Enter a valid eight-digit company ID.'));return;}
+    const rawIco=String(form.ico||'').replace(/\D/g,'');
+    if(!/^\d{1,8}$/.test(rawIco)){setAresStatus(tr('Zadej platné IČO o délce 1 až 8 číslic.','Enter a valid company ID with 1 to 8 digits.'));return;}
+    const ico=rawIco.padStart(8,'0');
     setAresStatus(tr('Vyhledávám firmu v ARES…','Looking up company in ARES…'));
     try{
       const response=await fetch('https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/'+ico,{headers:{Accept:'application/json'}});
@@ -965,7 +966,7 @@ function ProgressMeter({ label, value, tone = 'income' }) {
     <div className="money-meter-scale"><span>0 Kč</span><span>{tr('Cíl 300 000 Kč','Scale 300,000 CZK')}{amount>300000?' · '+tr('nad limitem','above scale'):''}</span><span>300 000 Kč</span></div>
   </div>;
 }
-function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || tr('Ostatní','Other')} · {x.date || tr('Bez data','No date')}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{Number(x.amount)<0?'−':(x.type === 'income' ? '+' : '−')}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title={tr('Smazat','Delete')} onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text={tr('Zatím tu nejsou žádné pohyby. Přidej první záznam.','There are no transactions yet. Add your first record.')}/>; }
+function Transactions({ items, onDelete }) { return items.length ? <div className="transactions">{items.map(x => <div className="transaction" key={x.id} draggable onDragStart={event=>{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-safario-transaction',String(x.id));}}><div className={'transaction-icon '+x.type}>{x.type === 'income' ? <ArrowDownRight/> : <ArrowUpRight/>}</div><div className="transaction-info"><b>{x.title}</b><small>{x.category || tr('Ostatní','Other')} · {x.date || tr('Bez data','No date')} · {tr('Přetáhni na dlaždici přehledu pro změnu zařazení','Drag onto an overview tile to reclassify')}</small></div><strong className={x.type === 'income' ? 'green' : 'red'}>{Number(x.amount)<0?'−':(x.type === 'income' ? '+' : '−')}{money(Math.abs(Number(x.amount)))}</strong><button className="delete-icon" title={tr('Smazat','Delete')} onClick={() => onDelete(x.id)}><Trash2 size={15}/></button></div>)}</div> : <Empty text={tr('Zatím tu nejsou žádné pohyby. Přidej první záznam.','There are no transactions yet. Add your first record.')}/>; }
 
 
 export default function App() {
