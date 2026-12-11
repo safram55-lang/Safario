@@ -154,7 +154,7 @@ function normalizeRotaryData(data) {
   const expenseTarget=financeGroups.find(group=>group.type==='expense')?.expenseGroupId||baseFinanceGroups[1].expenseGroupId;
   const validIncomeGroups=new Set(financeGroups.filter(group=>group.type==='income').map(group=>String(group.incomeGroupId)));
   const validExpenseGroups=new Set(financeGroups.filter(group=>group.type==='expense').map(group=>String(group.expenseGroupId)));
-  const transactions=normalizedTransactions.map(x=>({...x,group:x.type==='income'?(validIncomeGroups.has(String(x.group))?x.group:incomeTarget):(validExpenseGroups.has(String(x.group))?x.group:expenseTarget),includeInTotals:true}));
+  const transactions=normalizedTransactions.map(x=>({...x,group:x.type==='income'?(validIncomeGroups.has(String(x.group))?x.group:incomeTarget):(validExpenseGroups.has(String(x.group))?x.group:expenseTarget),includeInTotals:x.includeInTotals!==false}));
   const addRecurring=(id,title,amount,category)=>{if(!transactions.some(x=>x.title===title||x.id===id))transactions.push({id,title,type:'expense',amount,group:'otherExpenses',category,date:'',frequency:'monthly',includeInTotals:true,note:'Měsíční částka dříve potvrzená uživatelem; lze kdykoliv upravit.'});};
   if(!investments.some(item=>String(item.broker||'').toLowerCase()==='xtb'&&Number(item.monthlyContribution)>0))addRecurring('recurring-xtb','Pravidelná investice XTB',2000,'Investice');
   addRecurring('recurring-phone','Telefon',3000,'Telefon');
@@ -298,10 +298,10 @@ function Dashboard({ user, onSignOut }) {
       return (ai<0?999:ai)-(bi<0?999:bi);
     });
     return ordered.map(group => {
-      const incomeRows=(data.transactions||[]).filter(item=>item.group===group.incomeGroupId && item.includeInTotals!==false);
-      const expenseRows=(data.transactions||[]).filter(item=>item.group===group.expenseGroupId && item.includeInTotals!==false);
-      const income=incomeRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
-      const expense=expenseRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
+      const incomeRows=(data.transactions||[]).filter(item=>item.group===group.incomeGroupId);
+      const expenseRows=(data.transactions||[]).filter(item=>item.group===group.expenseGroupId);
+      const income=incomeRows.filter(item=>item.includeInTotals!==false).reduce((sum,item)=>sum+Number(item.amount||0),0);
+      const expense=expenseRows.filter(item=>item.includeInTotals!==false).reduce((sum,item)=>sum+Number(item.amount||0),0);
       return {...group,incomeRows,expenseRows,income,expense,result:income-expense};
     });
   }, [data]);
@@ -808,15 +808,15 @@ function Dashboard({ user, onSignOut }) {
           <div className="finance-groups-list finance-simple-groups">
             {financeGroups.map(group=>{
               const rows=group.type==='income'?group.incomeRows:group.expenseRows;
-              const amount=rows.reduce((sum,row)=>sum+Number(row.amount||0),0);
+              const amount=rows.filter(row=>row.includeInTotals!==false).reduce((sum,row)=>sum+Number(row.amount||0),0);
               return <article className="finance-group-card" key={group.id}>
                 <div className="finance-group-title"><b>{group.name}</b><div className="finance-card-actions">
-                  {!group.base&&<button type="button" className="delete-icon" title={tr('Smazat kartu','Delete card')} onClick={()=>{const fallback=group.type==='income'?'finance-income-items':'finance-expense-items';save({...data,financeGroups:financeGroups.filter(item=>item.id!==group.id),customGroups:(data.customGroups||[]).filter(item=>item.id!==group.incomeGroupId&&item.id!==group.expenseGroupId),transactions:(data.transactions||[]).map(item=>item.group===group.incomeGroupId||item.group===group.expenseGroupId?{...item,group:fallback}:item)});}}><Trash2 size={15}/></button>}
+                  <button type="button" className="delete-icon" title={tr('Přejmenovat kartu','Rename card')} onClick={()=>{const name=window.prompt(tr('Nový název karty','New card name'),group.name);if(name&&name.trim())save({...data,financeGroups:financeGroups.map(item=>item.id===group.id?{...item,name:name.trim()}:item),customGroups:(data.customGroups||[]).map(item=>item.id===group.incomeGroupId||item.id===group.expenseGroupId?{...item,name:name.trim()}:item)});}}>✎</button><button type="button" className="delete-icon" title={tr('Smazat kartu','Delete card')} onClick={()=>{const remaining=financeGroups.filter(item=>item.id!==group.id&&item.type===group.type);if(!remaining.length){alert(tr('Nejdřív vytvoř jinou kartu stejného typu. Poslední kartu příjmů nebo výdajů nelze odstranit.','Create another card of the same type first. The last income or expense card cannot be deleted.'));return;}if(!window.confirm(tr('Opravdu smazat kartu „','Delete the card “')+group.name+tr('“? Její položky přesunu do „','”? Its items will be moved to “')+remaining[0].name+'”.'))return;const fallback=group.type==='income'?remaining[0].incomeGroupId:remaining[0].expenseGroupId;save({...data,financeGroups:financeGroups.filter(item=>item.id!==group.id),financeGroupOrder:(data.financeGroupOrder||[]).filter(id=>id!==group.id),customGroups:(data.customGroups||[]).filter(item=>item.id!==group.incomeGroupId&&item.id!==group.expenseGroupId),transactions:(data.transactions||[]).map(item=>item.group===group.incomeGroupId||item.group===group.expenseGroupId?{...item,group:fallback}:item)});}}><Trash2 size={15}/></button>
                   <button type="button" className="mini-add-circle" onClick={()=>{setForm({title:'',amount:'',type:group.type,group:group.type==='income'?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={14}/></button>
                 </div></div>
                 <div className={'finance-simple-amount '+(group.type==='income'?'income':'expense')}>{money(amount)}</div>
                 <div className="finance-card-rows">{rows.map(row=><div className="finance-breakdown finance-draggable-row" key={row.id} draggable onDragStart={event=>event.dataTransfer.setData('text/plain',String(row.id))}>
-                  <span>{row.title||row.name}</span><b>{money(row.amount)}</b><button type="button" className="delete-icon" title={tr('Upravit','Edit')} onClick={()=>{setForm({...row});setEditingId(row.id);setModal('transaction')}}>✎</button><button type="button" className="delete-icon" title={tr('Smazat','Delete')} onClick={()=>remove('transactions',row.id)}><Trash2 size={14}/></button>
+                  <span style={row.includeInTotals===false?{opacity:.55,textDecoration:'line-through'}:undefined}>{row.title||row.name}{row.includeInTotals===false&&<small style={{display:'block',fontSize:10,textDecoration:'none'}}>{tr('Nezapočítává se do výsledku','Excluded from total')}</small>}</span><b>{money(row.amount)}</b><button type="button" className="delete-icon" title={tr('Upravit','Edit')} onClick={()=>{setForm({...row});setEditingId(row.id);setModal('transaction')}}>✎</button><button type="button" className="delete-icon" title={tr('Smazat','Delete')} onClick={()=>remove('transactions',row.id)}><Trash2 size={14}/></button>
                 </div>)}</div>
                 <button type="button" className="finance-add-row" onClick={()=>{setForm({title:'',amount:'',type:group.type,group:group.type==='income'?group.incomeGroupId:group.expenseGroupId,category:'',date:new Date().toISOString().slice(0,10)});setEditingId(null);setModal('transaction')}}><Plus size={14}/>{tr('Přidat položku','Add item')}</button>
               </article>;
@@ -866,6 +866,7 @@ function Dashboard({ user, onSignOut }) {
         </>}
         {form.type==='income' && form.group!=='work' && <Field label={tr('Zdroj příjmu','Income source')} name="category" form={form} setForm={setForm}/>}
         {form.type==='expense' && <Field label={tr('Kategorie výdaje','Expense category')} name="category" form={form} setForm={setForm}/>}
+        <label className="include-total-toggle"><input type="checkbox" checked={form.includeInTotals!==false} onChange={event=>setForm({...form,includeInTotals:event.target.checked})}/><span>{tr('Započítat do celkového výsledku','Include in overall result')}</span></label>
         {!editingId && form.createCustomGroup && <><label>{tr('Kam položku zařadit?','Where should this item go?')}<select value={form.group||'__new__'} onChange={event=>{const group=event.target.value;const selected=(data.customGroups||[]).find(item=>String(item.id)===String(group));setForm({...form,group,createCustomGroup:true,includeInTotals:group==='__new__'?false:(selected?selected.includeInTotals!==false:true)});}}><option value="__new__">{tr('Vlastní část pod celkovým výsledkem','Own section below the total result')}</option>{availableDestinationGroups(form.type).map(group=><option key={group.id} value={group.id}>{tr('Přidat do: ','Add to: ')+group.name}</option>)}</select><small className="fx-form-note">{tr('Vlastní část bude mít vlastní výsledek a nebude započítána podruhé do hlavního součtu.','A separate section has its own result and is not double-counted in the main total.')}</small></label></>}
         <Field label={tr('Datum','Date')} name="date" type="date" form={form} setForm={setForm}/>
         {form.type==='income' && form.group==='work' && <Field label={tr('Očekávané datum výplaty','Expected payday')} name="expectedDate" type="date" form={form} setForm={setForm}/>}
