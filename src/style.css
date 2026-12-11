@@ -1083,3 +1083,5 @@ input[type=number]{-moz-appearance:textfield}
 .photo-preview-row .delete-link{background:transparent;border:0;padding:6px;cursor:pointer}
 .finance-section-head>div{min-width:0}
 .finance-section-head .finance-card-photo{float:left;margin:0 10px 6px 0}
+
+.include-total-option{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;padding:10px 12px;border:1px solid #34465c;border-radius:9px;background:#101c2b;color:#cbd5e2!important;font-size:11px!important}.include-total-option input{accent-color:#c5a15d;width:16px;height:16px}
