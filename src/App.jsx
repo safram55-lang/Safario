@@ -799,9 +799,7 @@ function Dashboard({ user, onSignOut }) {
       <header className="topbar"><button className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu/></button><div className="topbar-heading"><h1 className="topbar-title">{tr('Majetek & finance','Assets & Finance')}</h1></div><div className="top-actions"><button className="secondary" onClick={async()=>{if(user.id==='local-only'){setLocked(true);setUnlockValue('');setPinError('');setActiveTile('');setModal('');return;}try{await onSignOut();}catch(error){setCloudStatus(error?.message||'Odhlášení se nepodařilo.');}}}>{tr('Odhlásit','Lock app')}</button></div></header>
       {(page === 'Přehled' || page === 'Overview') && <><section className="finance-dashboard">
           <div className="finance-dashboard-heading"><div><span className="eyebrow">{tr('MĚSÍČNÍ TOK PENĚZ','MONTHLY CASH FLOW')}</span><h2>{tr('Příjmy a výdaje','Income and expenses')}</h2><p>{tr('Jednoduchý přehled všech příjmů a výdajů.','A simple overview of all income and expenses.')}</p></div><button type="button" className="mini-add-circle" onClick={()=>setActiveTile('addOther')} aria-label={tr('Přidat příjem nebo výdaj','Add income or expense')}><Plus size={17}/></button></div>
-          <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
-            <SortableContext items={dashboardOrder} strategy={rectSortingStrategy}>
-              <div className="finance-section-grid">
+          <div className="finance-section-grid">
                 {dashboardSections.filter(section=>!section.isCustom).map(section=><article className="finance-section-card" key={section.id}>
                   <div className="finance-section-content" onClick={()=>setPage(language==='en'?'Transactions':'Pohyby')}>
                     <div className="finance-section-head"><div><span className="eyebrow">{section.kind==='income'?tr('PŘÍJEM','INCOME'):tr('VÝDAJ','EXPENSE')}</span><h3>{section.title}</h3><small>{section.subtitle}</small></div></div>
@@ -809,9 +807,7 @@ function Dashboard({ user, onSignOut }) {
                     {section.rows.length>0 && <div className="finance-breakdown">{section.rows.slice(0,4).map((row,index)=><div key={row.id||index}><span>{row.title||row.name}</span><b>{money(row.amount)}</b></div>)}{section.rows.length>4&&<small>+ {section.rows.length-4} {tr('další položky','more items')}</small>}</div>}
                   </div>
                 </article>)}
-              </div>
-            </SortableContext>
-          </DndContext>
+          </div>
           <div className="finance-grand-total"><div className="finance-grand-title"><span className="eyebrow">{tr('CELKOVÝ VÝSLEDEK','TOTAL RESULT')}</span><h3>{tr('Příjmy minus výdaje','Income minus expenses')}</h3></div><div className="finance-grand-result"><b className={dashboardNet>=0?'green':'red'}>{money(dashboardNet)}</b></div></div>
           {orderedDashboardSections.length>0 && <div className="finance-custom-area"><div className="finance-dashboard-heading"><div><span className="eyebrow">{tr('SAMOSTATNÉ ČÁSTI','SEPARATE SECTIONS')}</span><h3>{tr('Další příjmy a výdaje','Additional income and expenses')}</h3></div></div>
             <DndContext sensors={dashboardSensors} collisionDetection={closestCenter} onDragEnd={handleDashboardDragEnd}>
@@ -828,7 +824,7 @@ function Dashboard({ user, onSignOut }) {
                 </div>
               </SortableContext>
             </DndContext>
-          </div>
+          </div>}
         </section>
         <section className="panel upcoming-panel" style={{marginTop:16}}>
           <div className="panel-head"><div><span className="eyebrow">{tr('PLÁNOVANÉ POHYBY','PLANNED CASH FLOW')}</span><h3>{tr('Co přijde a co odejde','Expected income and payments')}</h3></div><span className="upcoming-total">{upcomingPayments.length} {tr('termínů','dates')}</span></div>
