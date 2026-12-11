@@ -53,6 +53,8 @@ function normalizeRotaryData(data) {
   let cars = (Array.isArray(data.cars) ? data.cars : initial.cars).filter(car => car.id !== 'vehicle-skoda-fabia' && car.name !== 'Škoda Fabia');
   const knownVehicleIds = new Set(cars.map(car => car.id));
   cars = [...cars, ...initial.cars.filter(car => !knownVehicleIds.has(car.id))];
+  // Remove the earlier unverified default premium from Octavia; the user can enter the real amount from their policy.
+  cars = cars.map(car => car.id === 'vehicle-skoda-octavia-19tdi' && Number(car.insuranceAmount) === 4500 ? { ...car, insuranceAmount: 0 } : car);
   // Do not create fictitious demo portfolios. Portfolio values are entered only when confirmed.
   const investmentDemoSeeded = true;
   let properties = Array.isArray(data.properties) ? data.properties : [];
