@@ -24,7 +24,10 @@
     "@aparajita/capacitor-biometric-auth": "^7.2.0",
     "@capacitor/browser": "^7.0.0",
     "tesseract.js": "^6.0.1",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^4.10.38",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
