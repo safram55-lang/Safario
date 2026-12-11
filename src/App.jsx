@@ -173,6 +173,15 @@ function loadData(userId = 'local-only') {
   } catch { return initial; }
 }
 
+function SortableFinanceCard({ id, children, onOpen }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 5 : 'auto', opacity: isDragging ? 0.72 : 1 };
+  return <article ref={setNodeRef} style={style} className={'finance-section-card'+(isDragging?' dragging':'')}>
+    <button type="button" className="finance-drag-handle" aria-label={tr('Přesunout blok','Move section')} {...attributes} {...listeners}><GripVertical size={18}/></button>
+    <div className="finance-section-content" onClick={onOpen}>{children}</div>
+  </article>;
+}
+
 function Dashboard({ user, onSignOut }) {
   const [data, setData] = useState(() => loadData(user.id));
   const [cloudReady, setCloudReady] = useState(false);
@@ -240,7 +249,7 @@ function Dashboard({ user, onSignOut }) {
   const [modal, setModal] = useState('');
   const [form, setForm] = useState({});
   const [activeTile, setActiveTile] = useState('');
-  const [draggedTileId, setDraggedTileId] = useState('');
+  const dashboardSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletePhrase, setDeletePhrase] = useState('');
   const [aresStatus, setAresStatus] = useState('');
