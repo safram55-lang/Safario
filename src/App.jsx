@@ -687,11 +687,11 @@ function Dashboard({ user, onSignOut }) {
 
   const exportCarCalendar = (car) => {
     const pad = n => String(n).padStart(2, '0');
-    const escapeIcs = value => String(value || '').replace(/\\\\/g, '\\\\\\\\').replace(/,/g, '\\\\,').replace(/;/g, '\\\\;').replace(/\\n/g, '\\\\n');
+    const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\r?\n/g, '\\n');
     const normalizeDate = value => {
       const raw = String(value || '').trim();
-      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return raw;
-      const match = raw.match(/^(\\d{1,2})[./](\\d{1,2})[./](\\d{4})$/);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      const match = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
       return match ? match[3]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[1]).padStart(2,'0') : '';
     };
     const items = [
@@ -709,24 +709,26 @@ function Dashboard({ user, onSignOut }) {
     const dateOnly = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
     const events = items.flatMap(([label, date], index) => {
       const due = new Date(date + 'T12:00:00');
-      const reminders = [30,14,7,0].map(days => {
+      return [30,14,7,0].map(days => {
         const reminder = new Date(due);
         reminder.setDate(reminder.getDate()-days);
-        return {days, date:dateOnly(reminder)};
-      }).filter(item => new Date(item.date.slice(0,4)+'-'+item.date.slice(4,6)+'-'+item.date.slice(6,8)+'T23:59:59') > new Date());
-      return reminders.map(({days, date:reminderDate}) => [
-        'BEGIN:VEVENT',
-        'UID:'+String(car.id)+'-'+index+'-'+dateOnly(due)+'-'+days+'@safario',
-        'DTSTAMP:'+dateOnly(new Date())+'T080000Z',
-        'DTSTART;VALUE=DATE:'+reminderDate,
-        'DTEND;VALUE=DATE:'+dateOnly(new Date(Number(reminderDate.slice(0,4)),Number(reminderDate.slice(4,6))-1,Number(reminderDate.slice(6,8))+1)),
-        'SUMMARY:'+escapeIcs((days===0?'Dnes končí: ':'Upozornění ('+days+' dní): ')+label+' – '+carName),
-        'DESCRIPTION:'+escapeIcs('Termín: '+date+'. Vozidlo: '+carName+'. Připomínka SAFARIO '+(days===0?'v den termínu.':'před termínem.')),
-        'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+escapeIcs(label+' – '+carName),'END:VALARM',
-        'END:VEVENT'
-      ]);
-    }).flat().join('\\r\\n');
-    const calendar = 'BEGIN:VCALENDAR\\r\\nVERSION:2.0\\r\\nPRODID:-//SAFARIO//Vehicle reminders//CS\\r\\nCALSCALE:GREGORIAN\\r\\n'+events+'\\r\\nEND:VCALENDAR';
+        if (new Date(reminder.getFullYear(),reminder.getMonth(),reminder.getDate()+1) <= new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())) return '';
+        const reminderDate = dateOnly(reminder);
+        const endDate = dateOnly(new Date(reminder.getFullYear(),reminder.getMonth(),reminder.getDate()+1));
+        return [
+          'BEGIN:VEVENT',
+          'UID:'+String(car.id)+'-'+index+'-'+dateOnly(due)+'-'+days+'@safario',
+          'DTSTAMP:'+dateOnly(new Date())+'T080000Z',
+          'DTSTART;VALUE=DATE:'+reminderDate,
+          'DTEND;VALUE=DATE:'+endDate,
+          'SUMMARY:'+escapeIcs((days===0?'Dnes končí: ':'Upozornění ('+days+' dní): ')+label+' – '+carName),
+          'DESCRIPTION:'+escapeIcs('Termín: '+date+'. Vozidlo: '+carName+'. Připomínka SAFARIO '+(days===0?'v den termínu.':'před termínem.')),
+          'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+escapeIcs(label+' – '+carName),'END:VALARM',
+          'END:VEVENT'
+        ].join('\r\n');
+      }).filter(Boolean).join('\r\n');
+    }).filter(Boolean).join('\r\n');
+    const calendar = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SAFARIO//Vehicle reminders//CS\r\nCALSCALE:GREGORIAN\r\n'+events+'\r\nEND:VCALENDAR';
     const fileName = 'safario-upozorneni-'+String(carName).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.ics';
     const shareCalendar = async () => {
       try {
