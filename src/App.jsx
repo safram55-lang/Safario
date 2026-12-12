@@ -775,6 +775,13 @@ function Dashboard({ user, onSignOut }) {
     try {
       const enabled = await enablePhoneReminders();
       if (!enabled) return;
+      const exactAlarm = await LocalNotifications.checkExactNotificationSetting();
+      if (exactAlarm.exact_alarm !== 'granted') {
+        setNotificationStatus('Pro přesné upozornění za 3 minuty povol SAFARIO v nastavení Androidu „Budíky a připomenutí“. Potom znovu stiskni test.');
+        await LocalNotifications.changeExactNotificationSetting();
+        const checkedAgain = await LocalNotifications.checkExactNotificationSetting();
+        if (checkedAgain.exact_alarm !== 'granted') return;
+      }
       const at = new Date(Date.now()+3*60*1000);
       await LocalNotifications.schedule({ notifications:[{
         id:799999,
