@@ -695,15 +695,15 @@ function Dashboard({ user, onSignOut }) {
       return match ? match[3]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[1]).padStart(2,'0') : '';
     };
     const items = [
-      ['Další platba pojištění', car.insuranceDate],
-      ['Konec pojištění', car.insuranceValidUntil || car.insuranceValidTo || car.insuranceExpiry],
-      ['Konec dálniční známky', car.vignetteValidUntil || car.vignetteExpiry],
-      ['Konec STK', car.motValidUntil || car.stkValidUntil || car.motExpiry],
-      ['Pravidelný servis', car.nextServiceDate],
-      ['Výměna oleje', car.oilChangeDate],
-      ['Kontrola brzd', car.brakeCheckDate],
-      ['Kontrola pneumatik', car.tireCheckDate]
-    ].map(([label, date]) => [label, normalizeDate(date)]).filter(([, date]) => Boolean(date));
+      ['Další platba pojištění', car.insuranceDate, 'insuranceDate'],
+      ['Konec pojištění', car.insuranceValidUntil || car.insuranceValidTo || car.insuranceExpiry, 'insuranceValidUntil'],
+      ['Konec dálniční známky', car.vignetteValidUntil || car.vignetteExpiry, 'vignetteValidUntil'],
+      ['Konec STK', car.motValidUntil || car.stkValidUntil || car.motExpiry, 'motValidUntil'],
+      ['Pravidelný servis', car.nextServiceDate, 'nextServiceDate'],
+      ['Výměna oleje', car.oilChangeDate, 'oilChangeDate'],
+      ['Kontrola brzd', car.brakeCheckDate, 'brakeCheckDate'],
+      ['Kontrola pneumatik', car.tireCheckDate, 'tireCheckDate']
+    ].map(([label, date, field]) => [label, normalizeDate(date), field]).filter(([, date, field]) => Boolean(date) && !(String(car.notes || '').includes('TESTOVACÍ ÚDAJE') && date === ({insuranceDate:'2027-12-01',insuranceValidUntil:'2027-11-30',vignetteValidUntil:'2027-03-31',motValidUntil:'2027-06-30',nextServiceDate:'2027-02-15',oilChangeDate:'2026-11-15',brakeCheckDate:'2027-02-15',tireCheckDate:'2027-04-15'}[field])));
     if (!items.length) { alert('Nejdřív vyplň alespoň jedno datum platnosti.'); return; }
     const carName = car.name || [car.make, car.model].filter(Boolean).join(' ') || 'Vozidlo';
     const dateOnly = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());

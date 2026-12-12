@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 const BASE_ID = 710000;
 const RESERVED_END = 799998;
 const REMINDER_DAYS = [30, 14, 7, 0];
+const TEST_DATE_VALUES = { insuranceDate:'2027-12-01', insuranceValidUntil:'2027-11-30', vignetteValidUntil:'2027-03-31', motValidUntil:'2027-06-30', nextServiceDate:'2027-02-15', oilChangeDate:'2026-11-15', brakeCheckDate:'2027-02-15', tireCheckDate:'2027-04-15' };
 const DATE_FIELDS = [
   ['insuranceDate', 'Další platba pojištění'],
   ['insuranceValidUntil', 'Konec platnosti pojištění'],
@@ -39,6 +40,7 @@ export async function syncVehicleReminders(cars = []) {
     const carName = car.name || [car.make, car.model].filter(Boolean).join(' ') || 'Vozidlo';
     for (const [field, label] of DATE_FIELDS) {
       const dateString = car[field];
+      if (String(car.notes || '').includes('TESTOVACÍ ÚDAJE') && dateString === TEST_DATE_VALUES[field]) continue;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateString || ''))) continue;
       for (const days of REMINDER_DAYS) {
         const at = localDateAtNine(dateString, days);
