@@ -1,7 +1,7 @@
 {
   "name": "safario",
   "private": true,
-  "version": "0.03.24",
+  "version": "0.03.25",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -16,6 +16,7 @@
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.2",
     "@capacitor/share": "^7.0.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
