@@ -1319,3 +1319,29 @@ input[type=number]{-moz-appearance:textfield}
 .reminder-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
 .reminder-setting-row select{max-width:62%;min-width:170px}
 @media(max-width:520px){.reminder-setting-row{align-items:flex-start;flex-direction:column;gap:5px}.reminder-setting-row select{max-width:100%;width:100%}}
+
+/* SAFARIO v0.03.27 – spacious vehicle market valuation panel */
+.market-valuation-card{display:block!important;margin:18px 0!important;padding:18px!important;border:1px solid #34445a!important;border-radius:15px!important;background:linear-gradient(145deg,#17263a 0%,#101b2a 72%)!important;box-shadow:0 12px 30px #0002}
+.market-valuation-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.market-valuation-icon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #8e754a;border-radius:11px;background:#302a20;color:#e5c27e;font-size:21px;font-weight:800}
+.market-valuation-heading b{display:block;color:#f0d7a2;font:700 14px Manrope,sans-serif}
+.market-valuation-heading p{margin:5px 0 0;color:#9eacbd;font-size:11px;line-height:1.55}
+.market-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px}
+.market-source-link{display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px 12px;border:1px solid #344a61;border-radius:10px;background:#0d1928;color:#e8eef7!important;text-decoration:none!important}
+.market-source-link b{font:700 12px Manrope,sans-serif;color:#e8c987}
+.market-source-link span{font-size:10px;color:#91a2b7}
+.market-prices-label{display:block!important;margin:0 0 12px!important;color:#c5d0df!important;font-size:11px!important}
+.market-prices-label small{display:block;margin-top:5px;color:#8495aa;font-size:10px}
+.market-valuation-card .market-prices-input{display:block;width:100%;min-height:105px;margin-top:9px;padding:12px 13px!important;border:1px solid #40566f!important;border-radius:10px!important;background:#0a1421!important;color:#f2f5f9!important;font:500 13px/1.65 'DM Sans',sans-serif!important;resize:vertical}
+.market-calculate-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;padding:11px 14px;border:1px solid #d5b879;border-radius:10px;background:linear-gradient(110deg,#d9bd80,#b99453);color:#111b29;font-size:12px;font-weight:800}
+.market-calculate-button span{font-size:17px}
+.market-status{display:block;margin-top:10px;line-height:1.5}
+.market-result-card{margin-top:14px;padding:14px;border:1px solid #41604f;border-radius:11px;background:linear-gradient(135deg,#142c2a,#10221f)}
+.market-result-card>div:first-child small{display:block;color:#9bb9a9;font-size:10px}
+.market-result-card>div:first-child strong{display:block;margin-top:5px;color:#8ce0b2;font:800 22px Manrope,sans-serif}
+.market-result-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #355147}
+.market-result-meta span{color:#8fa99b;font-size:10px}
+.market-result-meta b{display:block;margin-top:4px;color:#d9e8df;font-size:11px}
+.market-result-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.market-result-actions .primary,.market-result-actions .secondary{justify-content:center;white-space:normal}
+@media(max-width:520px){.market-valuation-card{padding:14px!important}.market-source-actions{grid-template-columns:1fr 1fr}.market-result-actions{grid-template-columns:1fr}.market-result-actions .secondary{width:100%}}
