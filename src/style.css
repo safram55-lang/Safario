@@ -1345,3 +1345,26 @@ input[type=number]{-moz-appearance:textfield}
 .market-result-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
 .market-result-actions .primary,.market-result-actions .secondary{justify-content:center;white-space:normal}
 @media(max-width:520px){.market-valuation-card{padding:14px!important}.market-source-actions{grid-template-columns:1fr 1fr}.market-result-actions{grid-template-columns:1fr}.market-result-actions .secondary{width:100%}}
+
+/* SAFARIO 0.03.27 – full-width vehicle valuation and broker connection cards */
+.modal .market-valuation-card{grid-column:1/-1!important;width:100%;min-width:0;}
+.modal .market-valuation-card>*{min-width:0;}
+.modal .market-valuation-heading{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;}
+.modal .market-valuation-heading>div{min-width:0;}
+.modal .market-valuation-heading p{max-width:62ch;overflow-wrap:anywhere;}
+.modal .market-source-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+.modal .market-source-link{min-height:68px;justify-content:center;}
+.modal .market-prices-label,.modal .market-result-card,.modal .market-result-actions,.modal .market-status{grid-column:1/-1!important;width:100%;}
+.modal .market-valuation-card .market-prices-input{min-height:120px;resize:vertical;}
+.portfolio-connect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 17px;}
+.portfolio-connect-card{min-width:0;padding:17px;border:1px solid #2b3d52;border-radius:13px;background:linear-gradient(145deg,#17263a,#101a29);}
+.portfolio-connect-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.portfolio-connect-logo{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#24344a;color:#e5c27e;font:800 21px Manrope;}
+.xtb-connect .portfolio-connect-logo{color:#f0f3f8;background:#d9b979;}
+.portfolio-connect-state{font-size:9px;letter-spacing:1px;color:#8fa0b5;font-weight:800;}
+.portfolio-connect-card h4{margin:12px 0 6px;font:700 16px Manrope;color:#f0d99f;}
+.portfolio-connect-card p{min-height:55px;margin:0 0 10px;color:#a1afc0;font-size:10px;line-height:1.55;}
+.portfolio-connect-card a{display:inline-flex;color:#e4c47f;font-size:10px;font-weight:700;text-decoration:none;}
+.portfolio-connect-card a:hover{text-decoration:underline;}
+@media(max-width:700px){.portfolio-connect-grid{grid-template-columns:1fr;}.portfolio-connect-card p{min-height:0;}}
+@media(max-width:480px){.modal .market-source-actions{grid-template-columns:1fr;}.modal .market-valuation-card{padding:14px!important;}}
