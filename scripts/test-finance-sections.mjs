@@ -22,7 +22,9 @@ const sample = {
     { id: 't-expense', title: 'Telefon', type: 'expense', amount: 800, group: 'expense-extra' },
     { id: 't-keep', title: 'Výplata', type: 'income', amount: 54000, group: 'income-base' }
   ],
-  loans: [{ id: 'loan-1', expenseGroupId: 'expense-extra', payment: 10000 }]
+  loans: [{ id: 'loan-1', expenseGroupId: 'expense-extra', payment: 10000 }],
+  properties: [{ id: 'property-1', incomeGroupId: 'income-extra' }],
+  investments: [{ id: 'investment-1', contributionExpenseGroupId: 'expense-extra', incomeGroupId: 'income-extra' }]
 };
 
 const removed = deleteFinanceSection(sample, 'remove-me');
@@ -33,6 +35,9 @@ assert.equal(removed.transactions.find(item => item.id === 't-income').group, 'i
 assert.equal(removed.transactions.find(item => item.id === 't-expense').group, 'expense-base');
 assert.equal(removed.transactions.find(item => item.id === 't-keep').amount, 54000);
 assert.equal(removed.loans[0].expenseGroupId, 'expense-base');
+assert.equal(removed.properties[0].incomeGroupId, 'income-base');
+assert.equal(removed.investments[0].contributionExpenseGroupId, 'expense-base');
+assert.equal(removed.investments[0].incomeGroupId, 'income-base');
 assert.ok(removed.deletedFinanceGroupIds.includes('extra-income'));
 assert.ok(removed.deletedFinanceGroupIds.includes('extra-expense'));
 assert.ok(!removed.customGroups.some(group => group.id === 'income-extra' || group.id === 'expense-extra'));
