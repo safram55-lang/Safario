@@ -208,7 +208,7 @@ function DraggableFinanceItem({ item, children }) {
 
 function SortablePropertyCard({ id, children }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'property-card-' + String(id) });
-  return <div ref={setNodeRef} style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?0.55:1}} className="property-sortable-wrap" {...attributes} {...listeners}>{children}</div>;
+  return <div ref={setNodeRef} style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?0.55:1,position:'relative'}} className="property-sortable-wrap"><button type="button" className="asset-card-drag-handle" aria-label="Přesunout nemovitost" title="Podrž a přesuň nemovitost" {...attributes} {...listeners}><GripVertical size={17}/></button>{children}</div>;
 }
 
 
