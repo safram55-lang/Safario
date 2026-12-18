@@ -133,7 +133,23 @@ Deno.serve(async (req) => {
       });
       if (!response.ok) return json({ error: `Načtení eToro Demo portfolia selhalo (${response.status}).` }, 502);
       const portfolio = await response.json();
-      return json({ connected: true, environment: "demo", portfolio });
+
+      // Read the account P&L separately: the official guide defines equity,
+      // available cash and invested capital from this endpoint's fields.
+      const pnlResponse = await fetch("https://public-api.etoro.com/api/v1/trading/info/demo/pnl", {
+        method: "GET",
+        headers: {
+          "x-api-key": credentials.apiKey,
+          "x-user-key": credentials.userKey,
+          "x-request-id": crypto.randomUUID(),
+          "Accept": "application/json",
+        },
+      });
+      if (!pnlResponse.ok) {
+        return json({ error: `Načtení eToro Demo P&L selhalo (${pnlResponse.status}).` }, 502);
+      }
+      const pnl = await pnlResponse.json();
+      return json({ connected: true, environment: "demo", portfolio, pnl, fetchedAt: new Date().toISOString() });
     }
 
     if (action === "disconnect") {
