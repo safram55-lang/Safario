@@ -1472,10 +1472,9 @@ export default function App() {
     supabase.auth.getSession().then(async ({ data, error }) => {
       if (!mounted) return;
       if (error) setAuthError('Relaci přihlášení se nepodařilo načíst. Přihlas se znovu.');
-      // SAFARIO always starts signed out. A user must authenticate after every app launch.
-      if (data?.session) await supabase.auth.signOut({ scope: 'local' });
+      // Keep the Supabase session so cloud sync and eToro remain connected across app launches.
       if (!mounted) return;
-      setSession(null);
+      setSession(data?.session || null);
       window.clearTimeout(authTimeout);
       setAuthLoading(false);
     }).catch(() => { if (mounted) { window.clearTimeout(authTimeout); setSession(null); setAuthLoading(false); setAuthError('Nepodařilo se ověřit přihlášení.'); } });
