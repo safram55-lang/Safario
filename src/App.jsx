@@ -1199,11 +1199,11 @@ function Dashboard({ user, onSignOut }) {
         </DndContext>
         <div className="finance-overview-total finance-balance-card" style={{marginTop:28}}>
           {(()=>{
-            const incomePalette=['#39c98a','#62b9e8','#a6c85b','#22a6a1','#b18ae5','#e2b65f','#e58baf'];
+            const incomePalette=['#238b62','#35a875','#43bd88','#62c99b','#82d6ad','#9acb78','#b0d98a'];
             const expensePalette=['#e16d76','#df9858','#b87ad8','#d66b9c','#9c8bd8','#c77c59','#8294aa'];
             const colorFor = (group,index) => group.type==='income' ? incomePalette[index%incomePalette.length] : expensePalette[index%expensePalette.length];
             const items=financeGroups.map((group,index)=>({
-              id:group.id,name:group.name,type:group.type,
+              id:group.id,name:group.name,sectionName:group.sectionName||financeSections.find(section=>String(section.id)===String(group.sectionId))?.name||'',type:group.type,
               amount:Math.max(0,Number(group.type==='income'?group.income:group.expense)||0),
               color:colorFor(group,index),
               rows:(group.type==='income'?group.incomeRows:group.expenseRows).filter(row=>row.includeInTotals!==false)
@@ -1229,7 +1229,7 @@ function Dashboard({ user, onSignOut }) {
                 <aside className={'balance-hover-panel '+(active?'is-active':'')}>
                   {active ? <>
                     <div className="balance-detail-kicker"><i style={{background:active.color}}/>{tr('DETAIL KARTY','CARD DETAILS')}</div>
-                    <h4>{active.name}</h4>
+                    <h4>{active.name}</h4>{active.sectionName&&<small className="balance-detail-section">{active.sectionName}</small>}
                     <strong className="balance-detail-total">{money(active.amount)}</strong>
                     <small className="balance-detail-type">{active.type==='income'?tr('Příjmy za měsíc','Monthly income'):tr('Výdaje za měsíc','Monthly expenses')}</small>
                     <div className="balance-detail-rows">
@@ -1256,7 +1256,7 @@ function Dashboard({ user, onSignOut }) {
                   </div>
                   <div className="balance-legend">
                     <span className="balance-legend-title">{tr('ROZLOŽENÍ BILANCE','BALANCE BREAKDOWN')}</span>
-                    {items.map(item=><div className={'balance-legend-row '+(hoveredBalanceGroup===item.id?'is-active':'')} key={item.id} onMouseEnter={()=>setHoveredBalanceGroup(item.id)} onMouseLeave={()=>setHoveredBalanceGroup(null)} onClick={()=>setHoveredBalanceGroup(current=>current===item.id?null:item.id)}><i style={{background:item.color}}/><span>{item.name}</span><b>{money(item.amount)}</b></div>)}
+                    {items.map(item=><div className={'balance-legend-row '+(hoveredBalanceGroup===item.id?'is-active':'')} key={item.id} onMouseEnter={()=>setHoveredBalanceGroup(item.id)} onMouseLeave={()=>setHoveredBalanceGroup(null)} onClick={()=>setHoveredBalanceGroup(current=>current===item.id?null:item.id)}><i style={{background:item.color}}/><span><small className="balance-legend-section">{item.sectionName}</small>{item.name}</span><b>{money(item.amount)}</b></div>)}
                   </div>
                 </div>
               </div>
