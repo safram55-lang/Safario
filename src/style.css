@@ -1389,3 +1389,30 @@ input[type=number]{-moz-appearance:textfield}
 
 /* SAFARIO 0.03.33 – clearer vehicle price comparison, market estimate and lively donut */
 .asset-price-compare{margin:13px 0;padding:13px;border:1px solid rgba(216,190,135,.2);border-radius:13px;background:linear-gradient(145deg,rgba(216,190,135,.07),rgba(255,255,255,.018))}.asset-price-compare-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;color:#8f9fb3;font-size:9px;font-weight:900;letter-spacing:1px}.asset-price-compare-head>b{padding:5px 8px;border-radius:20px;font-size:10px;letter-spacing:0}.asset-gain{background:rgba(67,189,136,.12);color:#70d7a8}.asset-loss{background:rgba(225,109,118,.12);color:#f08b91}.asset-price-compare-values{display:grid;grid-template-columns:1fr 1fr;gap:10px}.asset-price-compare-values>div{min-width:0;padding:9px;border-radius:9px;background:rgba(0,0,0,.15)}.asset-price-compare-values small{display:block;color:#8d9db1;font-size:9px}.asset-price-compare-values strong{display:block;margin-top:5px;color:#f0f3f7;font-size:clamp(12px,1.5vw,16px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.asset-price-compare-values>div:last-child strong{color:#e8c987}.asset-price-track{height:7px;margin-top:12px;border-radius:20px;background:#29384b;overflow:hidden}.asset-price-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#9c8150,#e4c47f);transition:width .35s ease}.asset-price-caption{display:block;margin-top:8px;color:#7f90a5;font-size:9px;line-height:1.45}.market-entry-box{padding:13px;border:1px solid rgba(216,190,135,.18);border-radius:12px;background:rgba(5,13,22,.24)}.market-entry-hint{margin-top:7px;color:#8394a9;font-size:10px;line-height:1.5}.market-valuation-card .market-prices-input{min-height:82px;resize:vertical;font-size:15px!important;letter-spacing:.2px}.market-valuation-card .market-prices-input:focus{outline:none!important;border-color:#d5b879!important;box-shadow:0 0 0 3px rgba(213,184,121,.1)}.balance-donut-slice{transform-box:view-box;transform-origin:160px 160px;transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .22s ease,opacity .18s ease}.balance-donut-slice:hover,.balance-donut-slice:focus-visible,.balance-donut-slice.is-hovered{transform:scale(1.055);filter:brightness(1.22) drop-shadow(0 0 9px currentColor) drop-shadow(0 9px 14px rgba(0,0,0,.38))}.balance-donut-wrap{perspective:900px}.balance-donut{transition:transform .3s ease,filter .3s ease}.balance-donut-wrap:hover .balance-donut{transform:translateY(-3px) rotateX(5deg);filter:drop-shadow(0 19px 25px rgba(0,0,0,.32))}@media(prefers-reduced-motion:reduce){.asset-price-track i,.balance-donut,.balance-donut-slice{transition:none!important}}
+
+
+/* SAFARIO 0.03.36 – polished asset and portfolio controls */
+.finance-draggable-row { cursor: grab; touch-action: none; transition: background .16s ease, opacity .16s ease; }
+.finance-draggable-row:active { cursor: grabbing; }
+.finance-item-dragging { background: rgba(99,165,220,.13); outline: 1px dashed rgba(125,190,245,.55); border-radius: 9px; }
+.finance-group-card { transition: outline-color .16s ease, background .16s ease; }
+.finance-group-card:has(.finance-item-dragging) { outline: 1px solid rgba(125,190,245,.3); }
+.property-toolbar { display:flex; align-items:end; justify-content:space-between; gap:14px; flex-wrap:wrap; margin:4px 0 16px; }
+.property-toolbar label { display:grid; gap:6px; min-width:210px; font-size:12px; color:var(--muted,#94a3b8); }
+.property-toolbar select { min-height:40px; padding:8px 12px; border:1px solid var(--border,#34445a); border-radius:10px; background:var(--panel,#111d2c); color:inherit; }
+.property-toolbar small { color:var(--muted,#94a3b8); }
+.property-sortable-wrap { min-width:0; touch-action:pan-y; }
+.property-sortable-wrap > .data-card { height:100%; }
+.property-type-visual { display:flex; align-items:center; justify-content:center; width:48px; height:48px; margin-bottom:12px; border-radius:14px; color:#b9c9dd; background:linear-gradient(145deg,rgba(117,151,190,.18),rgba(57,78,105,.12)); border:1px solid rgba(148,170,198,.18); }
+.vehicle-thumb-professional { display:flex; align-items:center; justify-content:center; width:58px; height:48px; border-radius:13px; color:#c6d3e2; background:linear-gradient(145deg,rgba(117,151,190,.2),rgba(57,78,105,.12)); border:1px solid rgba(148,170,198,.2); }
+.vehicle-thumb-professional svg { stroke-width:1.65; }
+.vehicle-kind-motorcycle { color:#e4c28a; background:linear-gradient(145deg,rgba(208,160,91,.18),rgba(74,58,40,.16)); }
+.vehicle-kind-truck,.vehicle-kind-bus { color:#9fc2e8; }
+.broker-open-details { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:12px; padding:10px 12px; border:1px solid rgba(132,157,187,.22); border-radius:10px; color:#c5d5e8; background:rgba(132,157,187,.07); cursor:pointer; font:inherit; font-size:12px; transition:background .16s ease,border-color .16s ease; }
+.broker-open-details:hover { background:rgba(132,157,187,.14); border-color:rgba(132,157,187,.4); }
+.broker-items-collapsed { display:none !important; }
+@media (max-width:640px) {
+ .property-toolbar { align-items:stretch; }
+ .property-toolbar label { width:100%; }
+ .property-toolbar small { font-size:11px; }
+}
