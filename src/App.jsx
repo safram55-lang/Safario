@@ -296,7 +296,8 @@ function Dashboard({ user, onSignOut }) {
   const [form, setForm] = useState({});
   const [activeTile, setActiveTile] = useState('');
   const [draggedSectionId, setDraggedSectionId] = useState(null);
-  const dashboardSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));\n  const propertySensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const dashboardSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const propertySensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 7 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletePhrase, setDeletePhrase] = useState('');
   const [aresStatus, setAresStatus] = useState('');
