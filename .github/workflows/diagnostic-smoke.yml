@@ -1,0 +1,43 @@
+name: SAFARIO diagnostic browser smoke test
+
+on:
+  push:
+    branches:
+      - "diagnostics/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "scripts/diagnostic-smoke.mjs"
+      - "vite.config.js"
+      - "package.json"
+      - ".github/workflows/diagnostic-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke-test:
+    name: Build and launch SAFARIO in Chromium
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install application dependencies
+        run: npm install
+      - name: Build diagnostic web app
+        run: npm run build
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Launch app and capture runtime errors
+        run: node scripts/diagnostic-smoke.mjs
