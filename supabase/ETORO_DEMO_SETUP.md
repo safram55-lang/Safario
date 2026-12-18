@@ -3,11 +3,12 @@
 This is a read-only Demo integration. It does not expose order placement or live-account endpoints.
 
 ## Files
-- `supabase/migrations/20261214000100_etoro_credentials.sql`: private credential table.
+- `supabase/migrations/202612140001_etoro_credentials.sql`: private credential table.
+- `supabase/migrations/202612180001_safario_backups_realtime.sql`: automatic cloud snapshots (last 30 versions per user) and Realtime publication for cross-device sync.
 - `supabase/functions/etoro-demo/index.ts`: authenticated Edge Function.
 
 ## Deploy prerequisites
-1. Apply the migration in Supabase SQL Editor.
+1. Apply both migrations in `supabase/migrations/` in Supabase SQL Editor (credential storage and cloud backups/realtime).
 2. In Edge Functions, deploy a function named `etoro-demo` with the source in `supabase/functions/etoro-demo/index.ts`.
 3. Configure Edge Function secrets:
    - `SUPABASE_URL` (normally provided by Supabase)
