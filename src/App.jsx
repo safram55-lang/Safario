@@ -4,13 +4,18 @@ import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordi
 import { CSS } from '@dnd-kit/utilities';
 import appPackage from '../package.json';
 import { supabase } from './lib/supabase.js';
-import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import * as XLSX from 'xlsx';
 import { syncVehicleReminders } from './lib/reminders.js';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront, GripVertical, House, Building, TentTree, Store, Warehouse, Truck, BusFront, Bike, Tractor, Ship, Plane, Caravan, Car, Gauge, LandPlot, Map, ChevronDown, ChevronUp } from 'lucide-react';
+
+const getBiometricAuth = async () => {
+  if (!Capacitor.isNativePlatform()) throw new Error('Biometric authentication is only available in the native mobile app.');
+  const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
+  return BiometricAuth;
+};
 
 const tr = (cs, en) => localStorage.getItem('safario-language') === 'en' ? (en || cs) : cs;
 const APP_VERSION = appPackage.version.split('.').slice(0, 3).join('.');
@@ -543,7 +548,7 @@ function Dashboard({ user, onSignOut }) {
       return undefined;
     }
     let active = true;
-    BiometricAuth.checkBiometry().then(result => {
+    getBiometricAuth().then(auth => auth.checkBiometry()).then(result => {
       if (active) setBiometryAvailable(Boolean(result?.isAvailable));
     }).catch(() => { if (active) setBiometryAvailable(false); });
     return () => { active = false; };
@@ -555,9 +560,11 @@ function Dashboard({ user, onSignOut }) {
       return;
     }
     try {
-      const result = await BiometricAuth.checkBiometry();
+      const auth = await getBiometricAuth();
+      const result = await auth.checkBiometry();
       if (!result?.isAvailable) { setPinError(tr('Telefon nemá dostupné biometrické ověření pro aplikace.','Biometric authentication is not available on this device.')); return; }
-      await BiometricAuth.authenticate({
+      const auth = await getBiometricAuth();
+      await auth.authenticate({
         reason: tr('Potvrď aktivaci biometrického odemykání SAFARIO','Confirm enabling SAFARIO biometric unlock'),
         cancelTitle: tr('Zrušit','Cancel'),
         allowDeviceCredential: true,
@@ -583,7 +590,8 @@ function Dashboard({ user, onSignOut }) {
       return;
     }
     try {
-      await BiometricAuth.authenticate({
+      const auth = await getBiometricAuth();
+      await auth.authenticate({
         reason: 'Odemkni SAFARIO',
         cancelTitle: tr('Použít PIN','Use PIN'),
         allowDeviceCredential: true,
