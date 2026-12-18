@@ -3,6 +3,8 @@ name: Windows desktop app
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -41,8 +43,15 @@ jobs:
             Get-ChildItem -Path "release/win-unpacked" -Recurse | Select-Object -First 100 FullName
             exit 1
           }
+          $icon = "release/win-unpacked/resources/app/electron/safario.ico"
+          if (!(Test-Path $icon)) {
+            Write-Error "Packaged SAFARIO icon is missing: $icon"
+            exit 1
+          }
           Write-Host "Verified packaged renderer: $renderer"
+          Write-Host "Verified packaged SAFARIO icon: $icon"
       - name: Publish latest Windows installer
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-latest
