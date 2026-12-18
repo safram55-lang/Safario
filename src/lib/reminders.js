@@ -1,4 +1,3 @@
-import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 
 const BASE_ID = 710000;
@@ -37,6 +36,7 @@ function reminderOffsets(car, field) {
 
 export async function syncVehicleReminders(cars = []) {
   if (!Capacitor.isNativePlatform()) return 0;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
   const permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') return 0;
 
