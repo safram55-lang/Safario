@@ -412,7 +412,9 @@ function Dashboard({ user, onSignOut }) {
   };
   useEffect(() => {
     if (locked || localStorage.getItem('safario-reminders-enabled') !== 'true' || !Capacitor.isNativePlatform()) return;
-    syncVehicleReminders(data.cars || []).catch(error => setNotificationStatus('Synchronizace upozornění se nezdařila: ' + (error?.message || '')));
+    import('./lib/reminders.js')
+      .then(({ syncVehicleReminders }) => syncVehicleReminders(data.cars || []))
+      .catch(error => setNotificationStatus('Synchronizace upozornění se nezdařila: ' + (error?.message || '')));
   }, [data.cars, locked]);
 
   const financeGroups = useMemo(() => {
