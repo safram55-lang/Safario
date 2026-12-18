@@ -67,6 +67,7 @@ async function createWindow() {
     minWidth: 980,
     minHeight: 680,
     title: 'SAFARIO',
+    icon: path.join(__dirname, 'safario.png'),
     autoHideMenuBar: true,
     backgroundColor: '#0b1020',
     webPreferences: {
