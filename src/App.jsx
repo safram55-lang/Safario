@@ -5,13 +5,14 @@ import { CSS } from '@dnd-kit/utilities';
 import appPackage from '../package.json';
 import { supabase } from './lib/supabase.js';
 import { Capacitor } from '@capacitor/core';
-import { Browser } from '@capacitor/browser';
-import { LocalNotifications } from '@capacitor/local-notifications';
 import * as XLSX from 'xlsx';
-import { syncVehicleReminders } from './lib/reminders.js';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront, GripVertical, House, Building, TentTree, Store, Warehouse, Truck, BusFront, Bike, Tractor, Ship, Plane, Caravan, Car, Gauge, LandPlot, Map, ChevronDown, ChevronUp } from 'lucide-react';
 
 const isBiometricPlatform = () => ['android', 'ios'].includes(Capacitor.getPlatform());
+const getLocalNotifications = async () => {
+  if (!['android', 'ios'].includes(Capacitor.getPlatform())) throw new Error('Systémová oznámení jsou dostupná pouze v mobilní aplikaci.');
+  return (await import('@capacitor/local-notifications')).LocalNotifications;
+};
 
 const getBiometricAuth = async () => {
   if (!isBiometricPlatform()) throw new Error('Biometric authentication is only available in the Android or iOS app.');
@@ -682,6 +683,7 @@ function Dashboard({ user, onSignOut }) {
     if (!apkUrl) return;
     const isElectron = navigator.userAgent.includes('Electron');
     try {
+      const { Browser } = await import('@capacitor/browser');
       await Browser.open({ url: apkUrl, presentationStyle: 'popover' });
       setUpdateStatus(isElectron
         ? tr('Otevřel se odkaz na instalátor Windows. Stáhni soubor .exe, zavři SAFARIO a spusť instalaci.','The Windows installer link is open. Download the .exe file, close SAFARIO and run the installer.')
@@ -915,6 +917,7 @@ function Dashboard({ user, onSignOut }) {
         setNotificationStatus('Systémová oznámení otestuj v nainstalované Android aplikaci SAFARIO.');
         return false;
       }
+      const LocalNotifications = await getLocalNotifications();
       let permission = await LocalNotifications.checkPermissions();
       if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
       if (permission.display !== 'granted') {
@@ -923,6 +926,7 @@ function Dashboard({ user, onSignOut }) {
       }
       await LocalNotifications.createChannel({ id:'safario-reminders', name:'SAFARIO – upozornění', description:'Termíny vozidel a testovací upozornění', importance:5, visibility:1, sound:'default', vibration:true });
       localStorage.setItem('safario-reminders-enabled','true');
+      const { syncVehicleReminders } = await import('./lib/reminders.js');
       const count = await syncVehicleReminders(data.cars || []);
       setNotificationStatus('Oznámení jsou povolena. Naplánováno '+count+' připomínek.');
       return true;
@@ -936,6 +940,7 @@ function Dashboard({ user, onSignOut }) {
     try {
       const enabled = await enablePhoneReminders();
       if (!enabled) return;
+      const LocalNotifications = await getLocalNotifications();
       const exactAlarm = await LocalNotifications.checkExactNotificationSetting();
       if (exactAlarm.exact_alarm !== 'granted') {
         setNotificationStatus('Pro přesné upozornění za 3 minuty povol SAFARIO v nastavení Androidu „Budíky a připomenutí“. Potom znovu stiskni test.');
