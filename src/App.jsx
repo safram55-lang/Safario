@@ -8,6 +8,7 @@ import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import * as XLSX from 'xlsx';
 import { syncVehicleReminders } from './lib/reminders.js';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront, GripVertical } from 'lucide-react';
 
@@ -298,6 +299,11 @@ function Dashboard({ user, onSignOut }) {
   const [selectedBroker, setSelectedBroker] = useState(null);
   const [hoveredBalanceGroup, setHoveredBalanceGroup] = useState(null);
   const [ocrStatus, setOcrStatus] = useState('');
+  const [xtbImportBusy, setXtbImportBusy] = useState(false);
+  const [xtbImportPreview, setXtbImportPreview] = useState(null);
+  const [xtbImportStatus, setXtbImportStatus] = useState('');
+  const xtbInputRef = useRef(null);
+
   const [ocrText, setOcrText] = useState('');
   const [marketListingsText, setMarketListingsText] = useState('');
   const [marketSearch, setMarketSearch] = useState({ loading: false, message: '' });
@@ -1186,6 +1192,66 @@ function Dashboard({ user, onSignOut }) {
       {(page === 'Nemovitosti' || page === 'Properties') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('TVŮJ REALITNÍ MAJETEK','YOUR PROPERTY ASSETS')}</span><h3>{tr('Nemovitosti','Properties')}</h3></div><button className="primary" onClick={() => openAdd('property')}><Plus size={16}/> {tr('Přidat nemovitost','Add property')}</button></div><div className="cards-grid">{data.properties.map(x => <div className="data-card property-card-click" key={x.id} role="button" tabIndex={0} onClick={()=>openEditProperty(x)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditProperty(x);}}}><Building2/><h3>{x.name}</h3>{x.address && <small className="property-address">{x.address}</small>}{x.parcel && <small className="property-address">{tr('Parcela: ','Parcel: ')}{x.parcel}</small>}{x.notes && <small className="property-address">{x.notes}</small>}<div className="asset-price-compare"><div className="asset-price-compare-head"><span>{tr('HODNOTA NEMOVITOSTI','PROPERTY VALUE')}</span>{x.purchasePrice>0&&x.value>0&&<b className={Number(x.value)>=Number(x.purchasePrice)?'asset-gain':'asset-loss'}>{Number(x.value)>=Number(x.purchasePrice)?'+':'−'}{money(Math.abs(Number(x.value)-Number(x.purchasePrice)))}</b>}</div><div className="asset-price-compare-values">{x.purchasePrice>0&&<div><small>{tr('Pořizovací cena','Purchase price')}</small><strong>{money(x.purchasePrice)}</strong></div>}<div><small>{tr('Aktuální odhad hodnoty','Estimated current value')}</small><strong>{money(x.value)}</strong></div></div>{x.purchasePrice>0&&x.value>0&&<div className="asset-price-track"><i style={{width:(Math.min(100,Number(x.value)/Math.max(Number(x.purchasePrice),Number(x.value))*100))+'%'}}/></div>}<small className="asset-price-caption">{x.purchasePrice>0?tr('Pořizovací cena ve srovnání s aktuálním odhadem.','Purchase price compared with current estimate.'):tr('Doplň pořizovací cenu v úpravě nemovitosti a zobrazí se i změna hodnoty.','Add the purchase price when editing this property to see the change in value.')}</small></div><div className="mini-line"><span>{tr('Nájem / měsíc','Rent / month')}</span><strong>{money(x.rent)}</strong></div><div className="mini-line"><span>{tr('Zbývající dluh','Remaining debt')}</span><strong>{money(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):x.debt)}</strong></div><div className="mini-line"><span>{tr('Čistá hodnota','Net equity')}</span><strong>{money(Number(x.value||0)-(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):Number(x.debt||0)))}</strong></div><div className='property-equity-track'><i style={{width:Math.max(0,Math.min(100,(Number(x.value||0)-(data.loans.filter(loan=>loan.propertyId===x.id).length?data.loans.filter(loan=>loan.propertyId===x.id).reduce((sum,loan)=>sum+Number(loan.balance||0),0):Number(x.debt||0)))/Math.max(1,Number(x.value||0))*100))+'%'}}/></div><small className="edit-hint">{tr('Klikni pro úpravu','Click to edit')}</small><button className="delete-link" onClick={e=>{e.stopPropagation();remove('properties', x.id)}}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div></section>}
       {(page === 'Úvěry' || page === 'Loans') && <section className="panel page-panel"><div className="panel-head"><div><span className="eyebrow">{tr('HYPOTÉKY A PŮJČKY','MORTGAGES AND LOANS')}</span><h3>{tr('Úvěry','Loans')}</h3></div><button className="primary" onClick={() => openAdd('loan')}><Plus size={16}/> {tr('Přidat úvěr','Add loan')}</button></div>{data.loans.length ? <div className="cards-grid">{data.loans.map(x => <div className="data-card loan-card-click" key={x.id} onClick={()=>{setSelectedLoan(x);setModal('loanDetail')}}><CreditCard/><h3>{x.name}</h3><small>{tr('Zbývající dluh','Remaining debt')}</small><b>{money(x.balance)}</b><div className="mini-line"><span>{tr('Měsíční splátka','Monthly payment')}</span><strong>{money(x.payment)}</strong></div><button className="delete-link" onClick={e=>{e.stopPropagation();remove('loans', x.id)}}><Trash2 size={14}/> {tr('Odebrat','Remove')}</button></div>)}</div> : <Empty text={tr('Zatím nemáš zadaný žádný úvěr.','No loans have been added yet.')}/>}</section>}
       {(page === 'Investice' || page === 'Investments') && <section className="panel page-panel investment-page"><div className="panel-head"><div><span className="eyebrow">{tr('PORTFOLIO A REZERVY','PORTFOLIO AND SAVINGS')}</span><h3>{tr('Investice a úspory','Investments and savings')}</h3></div><button className="primary" onClick={() => openAdd('investment')}><Plus size={16}/> {tr('Přidat investici','Add investment')}</button></div>
+        <section className="panel" style={{marginTop:16,padding:20,border:'1px solid #36516d',background:'linear-gradient(135deg,#13283b,#101c2c)'}}>
+          <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+            <div><span className="eyebrow">XTB · EXCEL IMPORT</span><h3 style={{margin:'5px 0'}}>{tr('Import investic z XTB','Import investments from XTB')}</h3><p style={{margin:0,color:'#a9b7c9',fontSize:13}}>{tr('Vyber výpisy z počítače nebo telefonu. SAFARIO načte otevřené pozice a ponechá původní měny.','Choose statements from your computer or phone. SAFARIO reads open positions and keeps their original currencies.')}</p></div>
+            <div style={{width:48,height:48,borderRadius:14,display:'grid',placeItems:'center',background:'#1d3950',color:'#8bc5ff',fontWeight:800,fontSize:21}}>X</div>
+          </div>
+          <input ref={xtbInputRef} type="file" accept=".xlsx,.xls,.csv" multiple style={{display:'none'}} onChange={async e=>{
+            const files=Array.from(e.target.files||[]); e.target.value=''; if(!files.length)return;
+            setXtbImportBusy(true);setXtbImportStatus('');setXtbImportPreview(null);
+            try {
+              const parsed=[];
+              for(const file of files){
+                const buffer=await file.arrayBuffer();
+                const workbook=XLSX.read(buffer,{type:'array',cellDates:true});
+                const sheetName=workbook.SheetNames.find(name=>name.toLowerCase().includes('open positions'));
+                if(!sheetName) throw new Error(file.name+': '+tr('list Open Positions nenalezen','Open Positions sheet not found'));
+                const rows=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:'',raw:true});
+                const norm=value=>String(value??'').trim().toLowerCase();
+                const accountRow=rows.find(row=>norm(row[0])==='account number');
+                const accountId=String(accountRow?.[1]||'').trim();
+                const headerIndex=rows.findIndex(row=>row.some(v=>norm(v)==='instrument/position')&&row.some(v=>norm(v)==='ticker')&&row.some(v=>norm(v)==='value'));
+                if(headerIndex<0||!accountId) throw new Error(file.name+': '+tr('nepodařilo se rozpoznat účet nebo tabulku pozic','could not identify account or positions table'));
+                const headers=rows[headerIndex].map(norm), col=name=>headers.indexOf(name);
+                const currencyRow=rows.find(row=>norm(row[1])==='open position value');
+                const currency=String(currencyRow?.[3]||'').toUpperCase()||(/(^|[_-])EUR([_-]|$)/i.test(file.name)?'EUR':/(^|[_-])CZK([_-]|$)/i.test(file.name)?'CZK':'USD');
+                const positions=[];
+                for(const row of rows.slice(headerIndex+1)){
+                  const ticker=String(row[col('ticker')]||'').trim().toUpperCase();
+                  const name=String(row[col('instrument/position')]||'').trim();
+                  const category=String(row[col('category')]||'').trim().toUpperCase();
+                  const type=String(row[col('type')]||'').trim();
+                  const value=Number(row[col('value')]);
+                  const volume=Number(row[col('volume')]);
+                  if(!ticker||!name||!category||type||!Number.isFinite(value)||value<=0||/^\d+$/.test(name))continue;
+                  const assetType=/ETF/.test(category)?'ETF':/CRYPTO/.test(category)?'Krypto':/FUND/.test(category)?'Fond':/STOCK/.test(category)?'Akcie':'Jiné';
+                  positions.push({name,symbol:ticker,assetType,broker:'XTB',currency,value,quantity:Number.isFinite(volume)?volume:0,currentPrice:Number(row[col('current price')])||0,openPrice:Number(row[col('open price')])||0,profitLoss:Number(row[col('net profit')])||0,sourceAccountId:accountId,sourceImportKey:'xtb:'+accountId+':'+ticker,sourceUpdatedAt:new Date().toISOString()});
+                }
+                if(!positions.length) throw new Error(file.name+': '+tr('nebyly nalezeny žádné otevřené pozice','no open positions were found'));
+                parsed.push({fileName:file.name,accountId,currency,positions});
+              }
+              const flat=parsed.flatMap(account=>account.positions);
+              const existing=data.investments||[];
+              const classified=flat.map(item=>({...item,existingSource:existing.find(old=>old.sourceImportKey===item.sourceImportKey)||null,existingManual:existing.find(old=>!old.sourceImportKey&&String(old.broker||'').toLowerCase()==='xtb'&&String(old.symbol||'').toUpperCase()===item.symbol&&String(old.currency||'CZK').toUpperCase()===item.currency)||null}));
+              setXtbImportPreview({accounts:parsed,positions:classified});
+              setXtbImportStatus(tr('Výpisy jsou načtené. Zkontroluj náhled a potvrď import.','Statements loaded. Review the preview and confirm the import.'));
+            } catch(error){setXtbImportStatus(tr('Import se nepodařil: ','Import failed: ')+(error?.message||'unknown error'));}
+            finally{setXtbImportBusy(false);}
+          }}/>
+          <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:16}}>
+            <button type="button" className="primary" onClick={()=>xtbInputRef.current?.click()} disabled={xtbImportBusy}><FileUp size={17}/>{xtbImportBusy?tr('Načítám výpisy…','Reading statements…'):tr('Vybrat Excelové výpisy','Choose Excel statements')}</button>
+            <small style={{color:'#91a3b8'}}>{tr('Můžeš vybrat všechny tři účty najednou.','You can select all three accounts at once.')}</small>
+          </div>
+          {xtbImportStatus&&<p role="status" style={{fontSize:13,color:xtbImportStatus.includes('nepodařil')?'#f2a4a4':'#8bd7ae',marginBottom:0}}>{xtbImportStatus}</p>}
+          {xtbImportPreview&&<div style={{marginTop:16,padding:14,borderRadius:12,background:'#0a1727',border:'1px solid #344960'}}>
+            <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}}><div><b>{tr('Náhled importu','Import preview')}</b><div style={{fontSize:12,color:'#91a3b8',marginTop:3}}>{xtbImportPreview.positions.length} {tr('otevřených pozic rozpoznáno','open positions detected')}</div></div><span className="broker-chip">{xtbImportPreview.accounts.length} {tr('účty','accounts')}</span></div>
+            <div className="investment-broker-grid" style={{marginTop:12}}>{xtbImportPreview.accounts.map(account=><div className="broker-panel" key={account.accountId}><small>{account.currency} · {tr('ÚČET','ACCOUNT')} {account.accountId}</small><strong>{account.positions.length} {tr('pozic','positions')}</strong><small>{account.fileName}</small></div>)}</div>
+            <div style={{display:'grid',gap:7,marginTop:12}}>{xtbImportPreview.positions.slice(0,12).map((item,index)=><div key={item.sourceImportKey} style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',padding:'8px 10px',borderRadius:8,background:'#142438'}}><div style={{minWidth:0}}><b>{item.name}</b><small style={{display:'block',color:'#91a3b8'}}>{item.symbol} · {item.currency} · {item.quantity}</small></div><div style={{textAlign:'right',flexShrink:0}}><b>{formatCurrency(item.value,item.currency)}</b><small style={{display:'block',color:item.existingSource?'#8bc5ff':item.existingManual?'#f0c77b':'#8bd7ae'}}>{item.existingSource?tr('Aktualizovat importovanou pozici','Update imported position'):item.existingManual?tr('Existuje ruční záznam – přeskočí se','Manual entry exists – will be skipped'):tr('Nová pozice','New position')}</small></div></div>)}</div>
+            {xtbImportPreview.positions.length>12&&<small style={{display:'block',color:'#91a3b8',marginTop:8}}>+ {xtbImportPreview.positions.length-12} {tr('dalších pozic','more positions')}</small>}
+            <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:14}}><button type="button" className="primary" onClick={async()=>{const current=[...(data.investments||[])];let added=0,updated=0,skipped=0;for(const item of xtbImportPreview.positions){const matchIndex=current.findIndex(old=>old.sourceImportKey===item.sourceImportKey);if(matchIndex>=0){current[matchIndex]={...current[matchIndex],...item};updated++;}else if(item.existingManual){skipped++;}else{const clean={...item,id:'xtb-'+item.sourceAccountId+'-'+item.symbol};delete clean.existingSource;delete clean.existingManual;current.push(clean);added++;}}await save({...data,investments:current});setXtbImportStatus(tr('Hotovo: ','Done: ')+added+' '+tr('nových','new')+', '+updated+' '+tr('aktualizovaných','updated')+', '+skipped+' '+tr('ručních záznamů ponecháno beze změny.','manual records preserved.'));setXtbImportPreview(null);}}><FileUp size={16}/>{tr('Potvrdit bezpečný import','Confirm safe import')}</button><button type="button" className="secondary" onClick={()=>setXtbImportPreview(null)}>{tr('Zrušit','Cancel')}</button><small style={{color:'#91a3b8'}}>{tr('Ruční investice se nepřepisují. Uzavřené obchody a hotovostní pohyby se neimportují.','Manual investments are not overwritten. Closed trades and cash movements are not imported.')}</small></div>
+          </div>}
+        </section>
         <div className="portfolio-connect-grid">
           <article className="portfolio-connect-card etoro-connect"><div className="portfolio-connect-top"><span className="portfolio-connect-logo">e</span><span className="portfolio-connect-state">{tr('API KONEKTOR','API CONNECTOR')}</span></div><h4>eToro</h4><p>{tr('Automatické načítání pozic, hotovosti, hodnoty účtu a zisku/ztráty přes oficiální API. Klíče budou uloženy bezpečně na serveru, nikdy v aplikaci.','Automatic import of positions, cash, account value and P/L through the official API. Credentials will be stored securely server-side, never in the app.')}</p><a href="https://builders.etoro.com/get-started" target="_blank" rel="noreferrer">{tr('Návod k API a přístupovým klíčům','API setup and access keys')} ↗</a></article>
           <article className="portfolio-connect-card xtb-connect"><div className="portfolio-connect-top"><span className="portfolio-connect-logo">X</span><span className="portfolio-connect-state">{tr('IMPORT VÝPISU','STATEMENT IMPORT')}</span></div><h4>XTB</h4><p>{tr('XTB už oficiální API neposkytuje. Data budeme načítat z exportu otevřených pozic z webové platformy a porovnávat jednotlivé instrumenty.','XTB no longer offers an official API. We will import open-position exports from the web platform and reconcile individual instruments.')}</p><a href="https://www.xtb.com/cz/help-center/obchodni-platformy/nabizi-xtb-nastroje-pro-automatizaci-investovani" target="_blank" rel="noreferrer">{tr('Oficiální informace XTB','Official XTB information')} ↗</a></article>
