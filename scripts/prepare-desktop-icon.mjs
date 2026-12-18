@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import sharp from 'sharp';
 
 const svgPath = resolve('public/safario-icon.svg');
@@ -9,7 +9,7 @@ mkdirSync(outputDir, { recursive: true });
 const svg = readFileSync(svgPath);
 const sizes = [16, 24, 32, 48, 64, 128, 256];
 const pngs = await Promise.all(sizes.map(size =>
-  sharp(svg, { density: 512 })
+  sharp(svg)
     .resize(size, size, { fit: 'contain' })
     .png()
     .toBuffer()
