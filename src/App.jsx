@@ -302,7 +302,8 @@ function Dashboard({ user, onSignOut }) {
   const [deletePhrase, setDeletePhrase] = useState('');
   const [aresStatus, setAresStatus] = useState('');
   const [selectedLoan, setSelectedLoan] = useState(null);
-  const [selectedBroker, setSelectedBroker] = useState(null);\n  const [propertySort, setPropertySort] = useState('manual');
+  const [selectedBroker, setSelectedBroker] = useState(null);
+  const [propertySort, setPropertySort] = useState('manual');
   const [hoveredBalanceGroup, setHoveredBalanceGroup] = useState(null);
   const [ocrStatus, setOcrStatus] = useState('');
   const [xtbImportBusy, setXtbImportBusy] = useState(false);
