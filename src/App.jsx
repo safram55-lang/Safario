@@ -563,7 +563,6 @@ function Dashboard({ user, onSignOut }) {
       const auth = await getBiometricAuth();
       const result = await auth.checkBiometry();
       if (!result?.isAvailable) { setPinError(tr('Telefon nemá dostupné biometrické ověření pro aplikace.','Biometric authentication is not available on this device.')); return; }
-      const auth = await getBiometricAuth();
       await auth.authenticate({
         reason: tr('Potvrď aktivaci biometrického odemykání SAFARIO','Confirm enabling SAFARIO biometric unlock'),
         cancelTitle: tr('Zrušit','Cancel'),
