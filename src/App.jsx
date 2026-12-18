@@ -330,7 +330,7 @@ function Dashboard({ user, onSignOut }) {
       if (result?.error) throw new Error(result.error);
       if (action === 'status') setEtoroConnected(Boolean(result?.connected));
       if (action === 'connect') setEtoroConnected(true);
-      if (action === 'portfolio') { setEtoroConnected(true); setEtoroPortfolio(result?.portfolio ?? result); }
+      if (action === 'portfolio') { setEtoroConnected(true); setEtoroPortfolio(result ?? null); }
       if (action === 'disconnect') { setEtoroConnected(false); setEtoroPortfolio(null); }
       setEtoroStatus(result?.message || tr('Operace proběhla úspěšně.','Operation completed successfully.'));
       return result;
@@ -1198,7 +1198,37 @@ function Dashboard({ user, onSignOut }) {
             <div style={{display:'flex',gap:8,alignItems:'end',flexWrap:'wrap'}}><button className="primary" type="submit" disabled={etoroBusy}>{etoroBusy?tr('Ověřuji…','Verifying…'):tr('Bezpečně propojit','Connect securely')}</button><button className="secondary" type="button" disabled={etoroBusy||!etoroConnected} onClick={()=>callEtoro('portfolio')}>{tr('Načíst demo portfolio','Load Demo portfolio')}</button><button className="secondary" type="button" disabled={etoroBusy||!etoroConnected} onClick={()=>callEtoro('disconnect')}>{tr('Odpojit','Disconnect')}</button></div>
           </form>
           {etoroStatus&&<p role="status" style={{fontSize:13,color:etoroStatus.toLowerCase().includes('nezdař')||etoroStatus.toLowerCase().includes('chyba')?'#f2a4a4':'#80d9ac',marginTop:12}}>{etoroStatus}</p>}
-          {etoroPortfolio&&<div style={{marginTop:14,padding:14,borderRadius:10,background:'#0a1727',border:'1px solid #344960'}}><b>{tr('Odpověď eToro Demo API','eToro Demo API response')}</b><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto',fontSize:11,color:'#c9d6e5',marginTop:10}}>{JSON.stringify(etoroPortfolio,null,2)}</pre></div>}
+          {etoroPortfolio&&<div style={{marginTop:14,padding:14,borderRadius:10,background:'#0a1727',border:'1px solid #344960'}}>
+            {(()=>{
+              const pnl=etoroPortfolio.pnl||{};
+              const portfolio=etoroPortfolio.portfolio||{};
+              const positions=Array.isArray(pnl.positions)?pnl.positions:[];
+              const mirrors=Array.isArray(pnl.mirrors)?pnl.mirrors:[];
+              const ordersForOpen=Array.isArray(pnl.ordersForOpen)?pnl.ordersForOpen:[];
+              const orders=Array.isArray(pnl.orders)?pnl.orders:[];
+              const sum=(rows,fn)=>rows.reduce((total,row)=>total+(Number(fn(row))||0),0);
+              const pendingManual=sum(ordersForOpen.filter(x=>Number(x.mirrorID)===0),x=>x.amount);
+              const pendingOrders=sum(orders,x=>x.amount);
+              const cash=Number(pnl.credits||0)-pendingManual-pendingOrders;
+              const invested=sum(positions,x=>x.amount)+sum(mirrors,m=>sum(Array.isArray(m.positions)?m.positions:[],p=>p.amount)+(Number(m.availableAmount||0)-Number(m.closedPositionsNetProfit||0)))+pendingManual+pendingOrders+sum(ordersForOpen.filter(x=>Number(x.mirrorID)===0),x=>x.totalExternalCosts);
+              const profit=sum(positions,x=>x.unrealizedPnL?.pnL)+sum(mirrors,m=>sum(Array.isArray(m.positions)?m.positions:[],p=>p.unrealizedPnL?.pnL)+Number(m.closedPositionsNetProfit||0));
+              const equity=cash+invested+profit;
+              const fmt=value=>new Intl.NumberFormat(language==='en'?'en-GB':'cs-CZ',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(value);
+              const accountPositions=Array.isArray(portfolio.positions)?portfolio.positions:positions;
+              return <>
+                <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}}><b>{tr('Načtené eToro Demo portfolio','Loaded eToro Demo portfolio')}</b><small style={{color:'#91a3b8'}}>{etoroPortfolio.fetchedAt?new Date(etoroPortfolio.fetchedAt).toLocaleString(language==='en'?'en-GB':'cs-CZ'):'—'}</small></div>
+                <div className="investment-broker-grid" style={{marginTop:12}}>
+                  <div className="broker-panel"><small>{tr('HODNOTA ÚČTU / EQUITY','ACCOUNT EQUITY')}</small><strong>{fmt(equity)}</strong></div>
+                  <div className="broker-panel"><small>{tr('VOLNÁ HOTOVOST','AVAILABLE CASH')}</small><strong>{fmt(cash)}</strong></div>
+                  <div className="broker-panel"><small>{tr('INVESTOVÁNO','TOTAL INVESTED')}</small><strong>{fmt(invested)}</strong></div>
+                  <div className="broker-panel"><small>{tr('ZISK / ZTRÁTA','PROFIT / LOSS')}</small><strong className={profit>=0?'green':'red'}>{fmt(profit)}</strong></div>
+                </div>
+                <p style={{fontSize:12,color:'#a9b7c9',margin:'12px 0 6px'}}>{tr('Otevřené pozice','Open positions')}: <b>{accountPositions.length}</b> · {tr('Účet je pouze pro čtení a v Demo režimu. Hodnoty jsou v USD.','Read-only Demo account. Values are in USD.')}</p>
+                {accountPositions.length>0&&<div className="broker-items">{accountPositions.slice(0,30).map((position,index)=><div className="broker-item" key={position.positionId||position.id||index}><div><b>{position.instrument?.name||position.instrumentName||position.name||position.symbol||tr('Pozice','Position')}</b><small>{position.instrument?.symbol||position.symbol||position.instrumentId||''}</small></div><div><strong>{fmt(Number(position.amount||position.investedAmount||0))}</strong><small className={Number(position.unrealizedPnL?.pnL||position.pnl||0)>=0?'green':'red'}>{fmt(Number(position.unrealizedPnL?.pnL||position.pnl||0))}</small></div></div>)}</div>}
+                <small style={{display:'block',color:'#8293a8',marginTop:10}}>{tr('Souhrn equity je vypočten podle oficiálního vzorce eToro z endpointu P&L. Nejde o historický výnos.','Equity summary uses eToro’s documented P&L endpoint formula. It is not historical performance.')}</small>
+              </>;
+            })()}
+          </div>}
           <small style={{display:'block',color:'#8293a8',marginTop:10}}>{tr('Důležité: používej pouze klíč s oprávněním Demo – Read. Nikdy nezapínej Write ani Real.','Important: use only a Demo – Read key. Never enable Write or Real permissions.')}</small>
         </section>
         <div className="investment-total"><div><span className="eyebrow">{tr('CELKOVÁ HODNOTA PORTFOLIA','TOTAL PORTFOLIO VALUE')}</span><strong>{money(investmentTotalCzk)}</strong><small>{formatCurrency(investmentTotalUsd,'USD')} {tr('orientační ekvivalent','estimated equivalent')}</small></div><div className="fx-status"><b>{tr('Přepočet měn','Currency conversion')}</b><span>1 USD = {formatCurrency(fxRates.USD,'CZK')}</span><span>1 EUR = {formatCurrency(fxRates.EUR,'CZK')}</span><span>1 GBP = {formatCurrency(fxRates.GBP,'CZK')}</span><small>{fxUpdatedAt ? tr('Kurzovní lístek ECB: ','ECB reference rates: ')+fxUpdatedAt : tr('Zobrazen orientační kurz – čekám na online kurz.','Indicative rates shown – waiting for live rates.')}</small></div></div>
