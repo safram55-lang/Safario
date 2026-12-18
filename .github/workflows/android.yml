@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -100,7 +102,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
       - name: Sign APK with persistent SAFARIO key
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ github.event_name == 'push' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         working-directory: android
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > safario-release.jks
