@@ -45,32 +45,33 @@ function BrandSymbol({ size = 28 }) { return <img src={import.meta.env.BASE_URL 
 
 function VillaPropertyIcon() {
   return <svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 19.5 10 14h28l5 5.5v23H5z" fill="currentColor" fillOpacity=".08"/>
-    <path d="M5 19.5 10 14h28l5 5.5M8 20v22h32V20M4 42h40"/>
-    <path d="M12 24h9v8h-9zM27 24h9v8h-9zM12 35h9v7h-9zM27 35h9v7h-9z" fill="currentColor" fillOpacity=".16"/>
-    <path d="M23 35h2v7h-2M12 28h9M27 28h9M16.5 24v8M31.5 24v8"/>
-    <path d="M9 10h30M13 7h22" opacity=".65"/>
+    <rect x="5.5" y="13" width="37" height="29" rx="4" fill="currentColor" fillOpacity=".07"/>
+    <path d="M9 13V9.5a2 2 0 0 1 2-2h26a2 2 0 0 1 2 2V13M4 42h40"/>
+    <rect x="10" y="18" width="10" height="10" rx="2" fill="currentColor" fillOpacity=".15"/>
+    <rect x="25" y="18" width="12" height="10" rx="2" fill="currentColor" fillOpacity=".15"/>
+    <path d="M15 18v10M10 23h10M31 18v10M25 23h12"/>
+    <rect x="19" y="32" width="10" height="10" rx="2" fill="currentColor" fillOpacity=".12"/>
+    <path d="M24 32v10M7 13h34"/>
   </svg>;
 }
 
 function CottagePropertyIcon() {
   return <svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m5 21 19-15 19 15v21H5z" fill="currentColor" fillOpacity=".08"/>
-    <path d="m4 21 20-16 20 16M8 20v22h32V20"/>
-    <path d="M13 25h8v8h-8zM27 25h8v8h-8z" fill="currentColor" fillOpacity=".16"/>
-    <path d="M20 42V32h8v10M11 18l13-10 13 10M10 36h3m22 0h3"/>
-    <path d="M34 9V5h4v7" />
-    <path d="M16 28h2m12 0h2" />
+    <path d="m14 19 11-10 11 10v22a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="currentColor" fillOpacity=".08"/>
+    <path d="m11 20 12-12a3 3 0 0 1 4 0l12 12M14 19v22a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V19"/>
+    <rect x="18" y="24" width="7" height="8" rx="1.5" fill="currentColor" fillOpacity=".14"/>
+    <rect x="28" y="24" width="5" height="8" rx="1.5" fill="currentColor" fillOpacity=".14"/>
+    <path d="M23 43V34h7v9M20 27h3M30 27h1"/>
+    <path d="M8 40V26M5 31l3-6 3 6M5.5 32h5M5.5 36h5" />
   </svg>;
 }
 
 function LandPropertyIcon() {
   return <svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m7 13 26-7 9 25-26 11z" fill="currentColor" fillOpacity=".09"/>
-    <path d="m7 13 26-7 9 25-26 11zM7 13l9 29M33 6l9 25M7 13l26-7"/>
-    <path d="m16 20 19-5M19 28l19-5M22 36l19-5" opacity=".65"/>
-    <path d="m23 17 4-1M26 26l4-1" strokeWidth="2.4"/>
-    <circle cx="18" cy="13" r="2" fill="currentColor" stroke="none"/>
+    <path d="m7 15 25-8a3 3 0 0 1 3 1l7 22a3 3 0 0 1-2 4l-24 7a3 3 0 0 1-4-2L5 19a3 3 0 0 1 2-4Z" fill="currentColor" fillOpacity=".08"/>
+    <path d="m7 15 25-8a3 3 0 0 1 3 1l7 22a3 3 0 0 1-2 4l-24 7a3 3 0 0 1-4-2L5 19a3 3 0 0 1 2-4Z"/>
+    <path d="m14 18 24-7M17 27l24-7M20 36l22-7" opacity=".65"/>
+    <path d="M24 17v6m-3-3h6M29 27v6m-3-3h6" opacity=".8"/>
   </svg>;
 }
 
