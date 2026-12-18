@@ -1458,3 +1458,29 @@ input[type=number]{-moz-appearance:textfield}
 .broker-inline-edit strong{font-size:11px;white-space:nowrap;color:#e7d19c}
 .broker-inline-row>.delete-icon{flex:0 0 auto;padding:6px}
 @media(max-width:600px){.finance-period-action{font-size:9px;padding:9px}.broker-inline-edit strong{font-size:10px}}
+
+
+/* Property cards: keep long notes out of the card body and reveal them on hover/focus. */
+.property-card-click{position:relative;z-index:0}
+.property-card-click:hover,.property-card-click:focus-visible{z-index:30}
+.property-hover-details{
+  position:absolute;left:12px;right:12px;top:76px;z-index:35;
+  padding:13px 14px;border:1px solid rgba(216,182,109,.72);border-radius:11px;
+  background:linear-gradient(145deg,#0d1928,#111f30);color:#e7edf5;
+  box-shadow:0 16px 38px rgba(0,0,0,.58);opacity:0;visibility:hidden;
+  transform:translateY(7px);transition:opacity .16s ease,transform .16s ease,visibility .16s;
+  pointer-events:none;max-height:min(280px,48vh);overflow:auto;
+}
+.property-card-click:hover .property-hover-details,
+.property-card-click:focus-visible .property-hover-details,
+.property-card-click:focus-within .property-hover-details{
+  opacity:1;visibility:visible;transform:translateY(0);
+}
+.property-hover-details>strong{display:block;margin-bottom:9px;color:#e8c987;font:800 12px Manrope}
+.property-hover-details>div{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-top:1px solid rgba(132,157,187,.18)}
+.property-hover-details>div>small{color:#8fa1b7;font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+.property-hover-details>div>span{color:#e3eaf3;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.property-hover-details .property-hover-notes p{margin:2px 0 0;color:#dce5ef;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .property-hover-details{display:none}
+}
