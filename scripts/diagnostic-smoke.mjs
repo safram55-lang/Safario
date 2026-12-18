@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
+const mode = process.env.SAFARIO_TEST_MODE || 'auth';
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
   stdio: 'inherit',
   env: process.env
@@ -22,14 +23,22 @@ async function waitForServer(url, timeoutMs = 30000) {
   throw new Error('Vite preview server did not start within 30 seconds.');
 }
 
+async function assertVisible(selector, description) {
+  const locator = typeof selector === 'string' ? page.locator(selector) : selector;
+  if (!(await locator.first().isVisible().catch(() => false))) {
+    throw new Error('Expected visible UI element: ' + description);
+  }
+}
+
+let page;
 try {
   await waitForServer('http://127.0.0.1:4173/');
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+  page = await browser.newPage();
   page.on('pageerror', error => errors.push(error.stack || error.message || String(error)));
 
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
-  await page.waitForTimeout(8000);
+  await page.waitForTimeout(2500);
 
   const errorHeading = page.getByRole('heading', { name: 'SAFARIO se nepodařilo spustit' });
   if (await errorHeading.count()) {
@@ -38,18 +47,47 @@ try {
     errors.push('ERROR_BOUNDARY: ' + visibleMessage + '\\n' + details);
   }
 
+  if (mode === 'auth') {
+    await assertVisible('input[type="email"]', 'email field on the sign-in screen');
+    await assertVisible('input[type="password"]', 'password field on the sign-in screen');
+    console.log('SAFARIO_AUTH_STARTUP=PASS');
+  } else if (mode === 'dashboard') {
+    const pinInputs = page.locator('.pin-lock input[type="password"]');
+    if (await pinInputs.count() !== 2) throw new Error('Expected first-run PIN creation screen with two password fields.');
+    await pinInputs.nth(0).fill('1234');
+    await pinInputs.nth(1).fill('1234');
+    await page.getByRole('button', { name: 'Uložit PIN' }).click();
+    await page.locator('.app-shell').waitFor({ state: 'visible', timeout: 10000 });
+
+    const checks = [
+      { nav: 'Přehled', heading: 'Finance pod kontrolou' },
+      { nav: 'Pohyby', heading: 'Pohyby' },
+      { nav: 'Nemovitosti', heading: 'Nemovitosti' },
+      { nav: 'Úvěry', heading: 'Úvěry' },
+      { nav: 'Investice', heading: 'Investice a úspory' },
+      { nav: 'Vozový park', heading: 'Vozový park' },
+      { nav: 'Nastavení', heading: 'Nastavení SAFARIO' }
+    ];
+
+    for (const check of checks) {
+      await page.getByRole('button', { name: check.nav, exact: true }).click();
+      await page.getByText(check.heading, { exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+      console.log('SAFARIO_SECTION=PASS ' + check.nav);
+    }
+    console.log('SAFARIO_LOCAL_DASHBOARD=PASS');
+  } else {
+    throw new Error('Unknown SAFARIO_TEST_MODE: ' + mode);
+  }
+
   if (errors.length) {
     console.error('SAFARIO_DIAGNOSTIC_FAILURE');
     for (const error of errors) console.error(error);
     process.exitCode = 1;
   } else {
-    const rootHasContent = await page.locator('#root').evaluate(element => element.childElementCount > 0);
-    if (!rootHasContent) throw new Error('React root remained empty after startup.');
-    console.log('SAFARIO_DIAGNOSTIC_SMOKE_TEST=PASS');
-    console.log('The web app rendered without a captured page error or startup error boundary.');
+    console.log('SAFARIO_DIAGNOSTIC_SMOKE_TEST=PASS mode=' + mode);
   }
 } catch (error) {
-  console.error('SAFARIO_DIAGNOSTIC_TEST_ERROR');
+  console.error('SAFARIO_DIAGNOSTIC_TEST_ERROR mode=' + mode);
   console.error(error.stack || error.message || String(error));
   process.exitCode = 1;
 } finally {
