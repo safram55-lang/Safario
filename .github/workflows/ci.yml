@@ -25,5 +25,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Test finance section deletion
+        run: npm run test:sections
       - name: Build web application
         run: npm run build
