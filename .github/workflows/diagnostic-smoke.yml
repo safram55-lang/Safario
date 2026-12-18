@@ -33,11 +33,19 @@ jobs:
           node-version: 22
       - name: Install application dependencies
         run: npm install
-      - name: Build diagnostic web app
+      - name: Build authenticated web app
         run: npm run build
       - name: Install Playwright
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Launch app and capture runtime errors
+      - name: Test authenticated start screen
+        env:
+          SAFARIO_TEST_MODE: auth
+        run: node scripts/diagnostic-smoke.mjs
+      - name: Build local-only app for dashboard testing
+        run: env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY npm run build
+      - name: Test PIN and all main sections
+        env:
+          SAFARIO_TEST_MODE: dashboard
         run: node scripts/diagnostic-smoke.mjs
