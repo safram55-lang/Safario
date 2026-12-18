@@ -137,10 +137,10 @@ function normalizeRotaryData(data) {
   const otherExpenseGroup=financeGroups.find(group=>group.id==='finance-other-expenses')||mortgageGroup;
   const incomeTarget=employmentGroup?.incomeGroupId||'employment-income-items';
   const expenseTarget=mortgageGroup?.expenseGroupId||'mortgages-expense-items';
-  // Every loan linked to a property belongs in the mortgage card, regardless of an obsolete saved expense-group ID.
-  loans=loans.map(loan=>loan.propertyId&&!validExpenseGroups.has(String(loan.expenseGroupId))?{...loan,expenseGroupId:expenseTarget}:loan);
   const validIncomeGroups=new Set(financeGroups.filter(group=>group.type==='income').map(group=>String(group.incomeGroupId)));
   const validExpenseGroups=new Set(financeGroups.filter(group=>group.type==='expense').map(group=>String(group.expenseGroupId)));
+  // Preserve a selected destination for each property-linked loan; repair only missing/invalid groups.
+  loans=loans.map(loan=>loan.propertyId&&!validExpenseGroups.has(String(loan.expenseGroupId))?{...loan,expenseGroupId:expenseTarget}:loan);
   const transactions=normalizedTransactions.map(x=>{
     let group=x.group;
     if(x.type==='income'){
