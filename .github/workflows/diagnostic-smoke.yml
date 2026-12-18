@@ -46,6 +46,15 @@ jobs:
       - name: Build local-only app for dashboard testing
         run: env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY npm run build
       - name: Test PIN and all main sections
+        if: always() && success()
         env:
           SAFARIO_TEST_MODE: dashboard
         run: node scripts/diagnostic-smoke.mjs
+      - name: Upload diagnostic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAFARIO-diagnostic-screenshots
+          path: diagnostic-*.png
+          if-no-files-found: ignore
+          retention-days: 7
