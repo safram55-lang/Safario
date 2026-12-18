@@ -48,7 +48,9 @@ try {
   }
 
   if (mode === 'auth') {
-    await assertVisible('input[type="email"]', 'email field on the sign-in screen');
+    // The app intentionally waits for both the 1.8-second intro and the
+    // Supabase session lookup (with a 5-second timeout) before showing auth.
+    await page.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 12000 });
     await assertVisible('input[type="password"]', 'password field on the sign-in screen');
     console.log('SAFARIO_AUTH_STARTUP=PASS');
   } else if (mode === 'dashboard') {
