@@ -328,6 +328,7 @@ function Dashboard({ user, onSignOut }) {
       const { data: result, error } = await supabase.functions.invoke('etoro-demo', { body: { action, ...credentials } });
       if (error) throw new Error(result?.error || error.message || tr('Serverová funkce není dostupná.','Server function is unavailable.'));
       if (result?.error) throw new Error(result.error);
+      if (action === 'status') setEtoroConnected(Boolean(result?.connected));
       if (action === 'connect') setEtoroConnected(true);
       if (action === 'portfolio') { setEtoroConnected(true); setEtoroPortfolio(result?.portfolio ?? result); }
       if (action === 'disconnect') { setEtoroConnected(false); setEtoroPortfolio(null); }
@@ -338,6 +339,10 @@ function Dashboard({ user, onSignOut }) {
       return null;
     } finally { setEtoroBusy(false); }
   };
+  useEffect(() => {
+    if (!locked && supabase && user.id !== 'local-only') callEtoro('status');
+  }, [locked, user.id]);
+
   const connectEtoro = async (event) => {
     event.preventDefault();
     const apiKey = etoroApiKey.trim(), userKey = etoroUserKey.trim();
