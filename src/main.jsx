@@ -6,7 +6,31 @@ import './style.css';
 class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { error: null, componentStack: '' };
+    this.handleGlobalError = (event) => {
+      const error = event.error instanceof Error
+        ? event.error
+        : new Error(event.message || 'Neznámá chyba JavaScriptu');
+      console.error('SAFARIO window error:', error);
+      this.setState({ error, componentStack: 'window.error' });
+    };
+    this.handleUnhandledRejection = (event) => {
+      const error = event.reason instanceof Error
+        ? event.reason
+        : new Error(String(event.reason ?? 'Nezachycené odmítnutí Promise'));
+      console.error('SAFARIO unhandled rejection:', error);
+      this.setState({ error, componentStack: 'unhandledrejection' });
+    };
+  }
+
+  componentDidMount() {
+    window.addEventListener('error', this.handleGlobalError);
+    window.addEventListener('unhandledrejection', this.handleUnhandledRejection);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('error', this.handleGlobalError);
+    window.removeEventListener('unhandledrejection', this.handleUnhandledRejection);
   }
 
   static getDerivedStateFromError(error) {
@@ -15,6 +39,7 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('SAFARIO startup error:', error, info);
+    this.setState({ componentStack: info?.componentStack || '' });
   }
 
   render() {
@@ -25,6 +50,10 @@ class AppErrorBoundary extends React.Component {
             <h1 style={{marginTop:0,color:'#f0d99f'}}>SAFARIO se nepodařilo spustit</h1>
             <p>Aplikace zachytila chybu při načítání. Zobrazuji ji místo prázdné obrazovky.</p>
             <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:12,borderRadius:8,background:'#0b1421',color:'#f2a4a4',fontSize:12}}>{String(this.state.error?.message || this.state.error)}</pre>
+            <details style={{margin:'12px 0',textAlign:'left'}}>
+              <summary style={{cursor:'pointer',color:'#e4c27e'}}>Technické podrobnosti chyby</summary>
+              <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto',padding:12,borderRadius:8,background:'#0b1421',color:'#cbd5e1',fontSize:11}}>{[this.state.error?.stack || 'Stack trace není dostupný.', this.state.componentStack ? '\\nReact / browser context:\\n' + this.state.componentStack : ''].join('\\n')}</pre>
+            </details>
             <button type="button" onClick={() => window.location.reload()} style={{padding:'11px 16px',border:0,borderRadius:8,background:'#c6a567',color:'#101827',fontWeight:700,cursor:'pointer'}}>Zkusit znovu</button>
           </section>
         </main>
