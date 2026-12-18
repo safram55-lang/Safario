@@ -11,8 +11,10 @@ import * as XLSX from 'xlsx';
 import { syncVehicleReminders } from './lib/reminders.js';
 import { LayoutDashboard, Wallet, Building2, CreditCard, TrendingUp, Settings, Plus, Minus, Camera, FileUp, ArrowUpRight, ArrowDownRight, Menu, X, Trash2, PiggyBank, Landmark, Fingerprint, CarFront, GripVertical, House, Building, TentTree, Store, Warehouse, Truck, BusFront, Bike, Tractor, Ship, Plane, Caravan, Car, Gauge, LandPlot, Map, ChevronDown, ChevronUp } from 'lucide-react';
 
+const isBiometricPlatform = () => ['android', 'ios'].includes(Capacitor.getPlatform());
+
 const getBiometricAuth = async () => {
-  if (!Capacitor.isNativePlatform()) throw new Error('Biometric authentication is only available in the native mobile app.');
+  if (!isBiometricPlatform()) throw new Error('Biometric authentication is only available in the Android or iOS app.');
   const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth');
   return BiometricAuth;
 };
@@ -543,7 +545,7 @@ function Dashboard({ user, onSignOut }) {
   useEffect(() => {
     // The biometric plugin is native-only. Calling its web fallback in Electron
     // can throw during startup ("bl is not a constructor").
-    if (!Capacitor.isNativePlatform()) {
+    if (!isBiometricPlatform()) {
       setBiometryAvailable(false);
       return undefined;
     }
@@ -555,7 +557,7 @@ function Dashboard({ user, onSignOut }) {
   }, []);
   const enableBiometry = async () => {
     setPinError('');
-    if (!Capacitor.isNativePlatform()) {
+    if (!isBiometricPlatform()) {
       setPinError(tr('Biometrické ověření je dostupné pouze v mobilní aplikaci.','Biometric authentication is only available in the mobile app.'));
       return;
     }
