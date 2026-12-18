@@ -37,7 +37,7 @@ const entries = pngs.map((png, index) => {
 });
 
 const ico = Buffer.concat([iconHeader, ...entries, ...pngs]);
-const windowPng = await sharp(svg, { density: 512 }).resize(512, 512).png().toBuffer();
+const windowPng = await sharp(svg).resize(512, 512).png().toBuffer();
 writeFileSync(resolve(outputDir, 'safario.ico'), ico);
 writeFileSync(resolve(outputDir, 'safario.png'), windowPng);
 console.log('Prepared SAFARIO Windows executable, installer and window icons.');
