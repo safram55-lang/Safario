@@ -536,6 +536,12 @@ function Dashboard({ user, onSignOut }) {
   const [releaseVersion, setReleaseVersion] = useState('');
   const importRef = useRef(null);
   useEffect(() => {
+    // The biometric plugin is native-only. Calling its web fallback in Electron
+    // can throw during startup ("bl is not a constructor").
+    if (!Capacitor.isNativePlatform()) {
+      setBiometryAvailable(false);
+      return undefined;
+    }
     let active = true;
     BiometricAuth.checkBiometry().then(result => {
       if (active) setBiometryAvailable(Boolean(result?.isAvailable));
@@ -544,6 +550,10 @@ function Dashboard({ user, onSignOut }) {
   }, []);
   const enableBiometry = async () => {
     setPinError('');
+    if (!Capacitor.isNativePlatform()) {
+      setPinError(tr('Biometrické ověření je dostupné pouze v mobilní aplikaci.','Biometric authentication is only available in the mobile app.'));
+      return;
+    }
     try {
       const result = await BiometricAuth.checkBiometry();
       if (!result?.isAvailable) { setPinError(tr('Telefon nemá dostupné biometrické ověření pro aplikace.','Biometric authentication is not available on this device.')); return; }
@@ -568,6 +578,10 @@ function Dashboard({ user, onSignOut }) {
     setPinError(tr('Biometrické odemykání je vypnuté.','Biometric unlock is disabled.'));
   };
   const unlockWithBiometry = async () => {
+    if (!Capacitor.isNativePlatform()) {
+      setPinError(tr('Biometrické ověření je dostupné pouze v mobilní aplikaci.','Biometric authentication is only available in the mobile app.'));
+      return;
+    }
     try {
       await BiometricAuth.authenticate({
         reason: 'Odemkni SAFARIO',
