@@ -1416,3 +1416,13 @@ input[type=number]{-moz-appearance:textfield}
  .property-toolbar label { width:100%; }
  .property-toolbar small { font-size:11px; }
 }
+
+.holding-cost-chart { display:grid; gap:12px; margin:10px 0 18px; }
+.holding-cost-row { display:grid; gap:6px; }
+.holding-cost-title { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.holding-cost-title b { font-size:12px; }
+.holding-cost-title small { color:var(--muted,#94a3b8); font-size:11px; text-align:right; }
+.holding-cost-bars { display:grid; gap:4px; }
+.holding-cost-bars i { display:block; height:7px; border-radius:99px; min-width:2px; }
+.holding-cost-purchase { background:#7894b5; }
+.holding-cost-current { background:#5dbb91; }
