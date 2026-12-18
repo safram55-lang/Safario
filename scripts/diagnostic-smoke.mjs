@@ -3,10 +3,15 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const mode = process.env.SAFARIO_TEST_MODE || 'auth';
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
-  stdio: 'inherit',
+const port = mode === 'dashboard' ? 4174 : 4173;
+const baseUrl = 'http://127.0.0.1:' + port;
+const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  stdio: ['ignore', 'pipe', 'pipe'],
   env: process.env
 });
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 
 const errors = [];
 let browser;
@@ -18,6 +23,7 @@ async function waitForServer(url, timeoutMs = 30000) {
       const response = await fetch(url);
       if (response.ok) return;
     } catch {}
+    if (server.exitCode !== null) throw new Error('Vite preview server exited early.\\n' + serverOutput);
     await delay(400);
   }
   throw new Error('Vite preview server did not start within 30 seconds.');
@@ -32,12 +38,12 @@ async function assertVisible(selector, description) {
 
 let page;
 try {
-  await waitForServer('http://127.0.0.1:4173/');
+  await waitForServer(baseUrl + '/');
   browser = await chromium.launch({ headless: true });
   page = await browser.newPage();
   page.on('pageerror', error => errors.push('PAGEERROR: ' + (error.stack || error.message || String(error))));
 
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(baseUrl + '/', { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(2500);
 
   const errorHeading = page.getByRole('heading', { name: 'SAFARIO se nepodařilo spustit' });
@@ -89,7 +95,7 @@ try {
 
     for (const check of checks) {
       await page.getByRole('button', { name: check.nav, exact: true }).click();
-      await page.getByText(check.heading, { exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+      await page.getByRole('heading', { name: check.heading, exact: true }).first().waitFor({ state: 'visible', timeout: 10000 });
       console.log('SAFARIO_SECTION=PASS ' + check.nav);
     }
     console.log('SAFARIO_LOCAL_DASHBOARD=PASS');
@@ -110,5 +116,11 @@ try {
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
-  server.kill('SIGTERM');
+  if (server.exitCode === null) {
+    server.kill('SIGTERM');
+    await Promise.race([
+      new Promise(resolve => server.once('close', resolve)),
+      delay(3000)
+    ]);
+  }
 }
