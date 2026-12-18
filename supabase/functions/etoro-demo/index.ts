@@ -65,6 +65,16 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
+    if (action === "status") {
+      const { data: row, error: readError } = await admin
+        .from("etoro_credentials")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (readError) throw new Error("Credential lookup failed");
+      return json({ connected: Boolean(row), environment: "demo" });
+    }
+
     if (action === "connect") {
       const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
       const userKey = typeof body.userKey === "string" ? body.userKey.trim() : "";
