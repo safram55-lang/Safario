@@ -30,8 +30,13 @@ function removeFinanceGroups(data, removedGroups, sectionId = null) {
     ))
   ];
 
-  if (references.some(value => hasRemovedReference(value) && !fallbackByCategory.get(idOf(value)))) {
-    throw new Error('Nelze odstranit poslední kartu s přiřazenými daty. Nejdříve vytvoř jinou kartu stejného typu.');
+  const removedIncomeIds = new Set(removedGroups.map(group => group.incomeGroupId).filter(Boolean).map(idOf));
+  const removedExpenseIds = new Set(removedGroups.map(group => group.expenseGroupId).filter(Boolean).map(idOf));
+  if (references.some(value => removedIncomeIds.has(idOf(value))) && !incomeFallback) {
+    throw new Error('Nelze odstranit poslední sekci s příjmy: nejprve vytvoř jinou kartu příjmů.');
+  }
+  if (references.some(value => removedExpenseIds.has(idOf(value))) && !expenseFallback) {
+    throw new Error('Nelze odstranit poslední sekci s výdaji: nejprve vytvoř jinou kartu výdajů.');
   }
 
   const remapReferences = items => asArray(items).map(item => {
