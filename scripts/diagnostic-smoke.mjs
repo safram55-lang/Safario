@@ -35,7 +35,11 @@ try {
   await waitForServer('http://127.0.0.1:4173/');
   browser = await chromium.launch({ headless: true });
   page = await browser.newPage();
-  page.on('pageerror', error => errors.push(error.stack || error.message || String(error)));
+  page.on('pageerror', error => errors.push('PAGEERROR: ' + (error.stack || error.message || String(error))));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push('CONSOLE_ERROR: ' + message.text());
+  });
+  page.on('requestfailed', request => errors.push('REQUEST_FAILED: ' + request.url() + ' :: ' + request.failure()?.errorText));
 
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(2500);
@@ -50,9 +54,18 @@ try {
   if (mode === 'auth') {
     // The app intentionally waits for both the 1.8-second intro and the
     // Supabase session lookup (with a 5-second timeout) before showing auth.
-    await page.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 12000 });
-    await assertVisible('input[type="password"]', 'password field on the sign-in screen');
-    console.log('SAFARIO_AUTH_STARTUP=PASS');
+    try {
+      await page.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 12000 });
+      await assertVisible('input[type="password"]', 'password field on the sign-in screen');
+      console.log('SAFARIO_AUTH_STARTUP=PASS');
+    } catch (error) {
+      await page.screenshot({ path: 'diagnostic-auth-failure.png', fullPage: true }).catch(() => {});
+      console.error('SAFARIO_VISIBLE_TEXT=' + (await page.locator('body').innerText().catch(() => '<body unavailable>')));
+      console.error('SAFARIO_CURRENT_URL=' + page.url());
+      console.error('SAFARIO_ROOT_HTML=' + (await page.locator('#root').innerHTML().catch(() => '<root unavailable>')).slice(0, 12000));
+      console.error('SAFARIO_BROWSER_ERRORS=' + errors.join('\\n'));
+      throw error;
+    }
   } else if (mode === 'dashboard') {
     const pinInputs = page.locator('.pin-lock input[type="password"]');
     if (await pinInputs.count() !== 2) throw new Error('Expected first-run PIN creation screen with two password fields.');
